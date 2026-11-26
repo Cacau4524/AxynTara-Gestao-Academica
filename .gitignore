@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.log
+.env
+.env.*
+!**/.env.example
+appsettings.Local.json
+appsettings.*.Local.json
+DataProtection-Keys/
