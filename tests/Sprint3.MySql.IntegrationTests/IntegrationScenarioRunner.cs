@@ -47,6 +47,32 @@ internal static class IntegrationScenarioRunner
         var remaining = await services.Students.GetAllAsync(professorId: null, cancellationToken: cancellationToken);
         IntegrationAssert.True(remaining.All(student => student.Id != created.Id), "Deleted student must disappear from the MySQL listing.");
         Console.WriteLine("PASS aluno atualizado, excluído e ausente das consultas MySQL.");
+
+        var identityRequest = data.Student("identity-source");
+        var identitySource = await services.Students.CreateAsync(identityRequest, cancellationToken);
+        var duplicateEmail = data.Student("duplicate-email");
+        duplicateEmail.Email = identitySource.Email!.ToUpperInvariant();
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Students.CreateAsync(duplicateEmail, cancellationToken),
+            StatusCodes.Status409Conflict,
+            "Duplicate student email must be rejected case-insensitively.");
+
+        var duplicateCpf = data.Student("duplicate-cpf");
+        duplicateCpf.Cpf = identityRequest.Cpf;
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Students.CreateAsync(duplicateCpf, cancellationToken),
+            StatusCodes.Status409Conflict,
+            "Duplicate student CPF must be rejected.");
+
+        var duplicateEnrollment = data.Student("duplicate-enrollment");
+        duplicateEnrollment.EnrollmentNumber = identityRequest.EnrollmentNumber;
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Students.CreateAsync(duplicateEnrollment, cancellationToken),
+            StatusCodes.Status409Conflict,
+            "Duplicate student enrollment number must be rejected.");
+
+        await services.Students.DeleteAsync(identitySource.Id, cancellationToken);
+        Console.WriteLine("PASS conflitos de e-mail, CPF e matrícula rejeitados no MySQL.");
         return 0;
     }
 }
