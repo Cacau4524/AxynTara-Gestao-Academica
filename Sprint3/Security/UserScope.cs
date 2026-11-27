@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Sprint3.Services;
 
 namespace Sprint3.Security;
