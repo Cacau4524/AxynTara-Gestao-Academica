@@ -43,8 +43,10 @@ dotnet run --project .\Sprint3\Sprint3.csproj</code></pre>
 
 Faça login em POST /api/auth/login com e-mail e senha. Envie o token retornado como Authorization: Bearer <token> nas rotas protegidas.
 
-- Administradores mantêm cadastros, turmas e matrículas, além de poderem registrar notas.
-- Professores podem consultar os dados acadêmicos e registrar, atualizar ou excluir notas somente nas próprias turmas.
+- Administradores mantêm cadastros, turmas e matrículas, consultam todos os registros e podem registrar notas.
+- Professores consultam apenas suas turmas, matrículas, alunos matriculados e notas dessas turmas. Podem registrar, atualizar ou excluir notas somente nas próprias turmas.
+- A média consultada por um professor considera apenas as notas das turmas sob sua responsabilidade; administradores consultam a média geral do aluno.
+- CPF não é retornado nos contratos de leitura. O e-mail do aluno também é omitido nas consultas feitas por professores.
 - Um administrador cria o cadastro do professor e, depois, a conta vinculada em POST /api/auth/professor-accounts.
 
 ## Rotas principais
