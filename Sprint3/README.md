@@ -42,6 +42,7 @@ dotnet run --project .\Sprint3\Sprint3.csproj</code></pre>
 ## Autenticação e autorização
 
 Faça login em POST /api/auth/login com e-mail e senha. Envie o token retornado como Authorization: Bearer <token> nas rotas protegidas.
+O endpoint de login limita cada endereço IP a 10 tentativas por minuto e responde HTTP 429 durante o bloqueio temporário.
 
 - Administradores mantêm cadastros, turmas e matrículas, consultam todos os registros e podem registrar notas.
 - Professores consultam apenas suas turmas, matrículas, alunos matriculados e notas dessas turmas. Podem registrar, atualizar ou excluir notas somente nas próprias turmas.
