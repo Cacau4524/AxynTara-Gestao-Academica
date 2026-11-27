@@ -154,6 +154,12 @@ internal static class IntegrationScenarioRunner
             "A student assessment name must be unique within an enrollment.");
         Console.WriteLine("PASS criação, listagem e unicidade de notas no MySQL.");
 
+        var updatedGradeRequest = data.Grade(enrollmentA.Id, "Integração atualizada", 9.25m);
+        var updatedGrade = await services.Grades.UpdateAsync(gradeA.Id, updatedGradeRequest, professorA.Id, cancellationToken);
+        IntegrationAssert.Equal(updatedGradeRequest.AssessmentName, updatedGrade.AssessmentName, "Grade update must persist the renamed assessment.");
+        IntegrationAssert.Equal(9.25m, updatedGrade.Value, "Grade update must persist the new value.");
+        Console.WriteLine("PASS atualização de nota no MySQL.");
+
         var classesA = await services.Classes.GetAllAsync(professorA.Id, cancellationToken);
         var classesB = await services.Classes.GetAllAsync(professorB.Id, cancellationToken);
         IntegrationAssert.True(classesA.Select(item => item.Id).SequenceEqual([classA.Id]), "Professor A must see only their class.");
