@@ -481,7 +481,7 @@ public sealed class GradeService(
 
 public interface IStudentAverageService
 {
-    Task<StudentAverageResponse> GetAsync(int studentId, CancellationToken cancellationToken);
+    Task<StudentAverageResponse> GetAsync(int studentId, int? professorId, CancellationToken cancellationToken);
 }
 
 public sealed class StudentAverageService(
@@ -489,12 +489,12 @@ public sealed class StudentAverageService(
     IGradeRepository grades,
     IOptions<AcademicOptions> options) : IStudentAverageService
 {
-    public async Task<StudentAverageResponse> GetAsync(int studentId, CancellationToken cancellationToken)
+    public async Task<StudentAverageResponse> GetAsync(int studentId, int? professorId, CancellationToken cancellationToken)
     {
-        var student = await students.GetByIdAsync(studentId, cancellationToken)
+        var student = await students.GetVisibleByIdAsync(studentId, professorId, cancellationToken)
             ?? throw DomainException.NotFound($"Aluno {studentId} não encontrado.");
         var result = GradeAverageCalculator.Calculate(
-            await grades.GetValuesForStudentAsync(studentId, cancellationToken),
+            await grades.GetValuesForStudentAsync(studentId, cancellationToken, professorId),
             options.Value.PassingScore);
         return new StudentAverageResponse(
             student.Id,

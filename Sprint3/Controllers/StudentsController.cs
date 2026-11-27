@@ -26,7 +26,7 @@ public sealed class StudentsController(IStudentService students, IStudentAverage
     [ProducesResponseType(typeof(StudentAverageResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<StudentAverageResponse> GetAverage(int id, CancellationToken cancellationToken) =>
-        averages.GetAsync(id, cancellationToken);
+        averages.GetAsync(id, UserScope.ProfessorId(User), cancellationToken);
 
     [HttpPost]
     [Authorize(Roles = UserRoles.Admin)]
