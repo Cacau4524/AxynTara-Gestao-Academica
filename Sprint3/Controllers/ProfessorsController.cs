@@ -7,7 +7,7 @@ using Sprint3.Services;
 namespace Sprint3.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = UserRoles.Admin)]
 [Route("api/professors")]
 public sealed class ProfessorsController(IProfessorService professors) : ControllerBase
 {

@@ -55,6 +55,7 @@ function startApp(token) {
   $('#accountName').textContent = email;
   $('#accountRole').textContent = state.role === 'Professor' ? 'Professor' : 'Administrador';
   $('#accountInitials').textContent = email.slice(0, 2).toUpperCase();
+  document.querySelectorAll('[data-admin-only]').forEach(element => { element.hidden = !isAdmin(); });
   $('#loginScreen').hidden = true;
   $('#appShell').hidden = false;
   state.view = 'dashboard';
@@ -96,11 +97,11 @@ async function renderPage() {
 }
 
 async function renderDashboard() {
-  const resources = ['students', 'professors', 'disciplines', 'classes', 'enrollments', 'grades'];
+  const resources = ['students', ...(isAdmin() ? ['professors'] : []), 'disciplines', 'classes', 'enrollments', 'grades'];
   await Promise.all(resources.map(key => load(key)));
   const cards = [
     ['Alunos', state.data.students.length, 'Cadastros acadêmicos', iconPeople()],
-    ['Professores', state.data.professors.length, 'Corpo docente', iconPerson()],
+    ...(isAdmin() ? [['Professores', state.data.professors.length, 'Corpo docente', iconPerson()]] : []),
     ['Disciplinas', state.data.disciplines.length, 'Componentes curriculares', iconBook()],
     ['Turmas ativas', state.data.classes.filter(item => item.isActive).length, 'Organizadas por ano letivo', iconCalendar()]
   ];
