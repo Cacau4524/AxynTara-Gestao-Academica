@@ -1,3 +1,5 @@
+using MySql.Data.MySqlClient;
+
 if (args.Contains("--self-test", StringComparer.Ordinal))
     return IntegrationTargetTests.Run();
 
@@ -12,5 +14,21 @@ if (!IntegrationTarget.TryCreate(connectionString, out var target, out var error
 }
 
 Console.WriteLine($"Destino MySQL autorizado para testes: {target.Server}:{target.Port}/{target.Database}.");
-Console.WriteLine("A conexão e as migrations serão testadas nas próximas etapas do verificador.");
-return 0;
+try
+{
+    await using var connection = new MySqlConnection(target.ConnectionString);
+    await connection.OpenAsync();
+    if (!string.Equals(connection.Database, IntegrationTarget.ExpectedDatabase, StringComparison.OrdinalIgnoreCase))
+    {
+        Console.Error.WriteLine("FAIL a sessão MySQL abriu um schema diferente do schema de teste autorizado.");
+        return 1;
+    }
+
+    Console.WriteLine($"PASS conexão autenticada no MySQL {connection.ServerVersion}, schema {connection.Database}.");
+    return 0;
+}
+catch (MySqlException exception)
+{
+    Console.Error.WriteLine($"FAIL conexão MySQL recusada (código {exception.Number}). Verifique serviço, usuário e senha; nenhum dado foi alterado.");
+    return 1;
+}
