@@ -141,6 +141,19 @@ internal static class IntegrationScenarioRunner
             "A student cannot be enrolled twice in the same class.");
         Console.WriteLine("PASS criação, consulta filtrada e duplicidade de matrícula no MySQL.");
 
+        var gradeRequest = data.Grade(enrollmentA.Id, "Integração inicial", 8.5m);
+        var gradeA = await services.Grades.CreateAsync(gradeRequest, professorA.Id, cancellationToken);
+        IntegrationAssert.Equal(enrollmentA.Id, gradeA.EnrollmentId, "Grade must persist its enrollment foreign key.");
+        IntegrationAssert.Equal(professorA.Id, gradeA.ProfessorId, "Grade must persist the recording professor.");
+        IntegrationAssert.Equal(8.5m, gradeA.Value, "Grade must persist its numeric value.");
+        var gradesForStudent = await services.Grades.GetAllAsync(sharedStudent.Id, professorA.Id, cancellationToken);
+        IntegrationAssert.True(gradesForStudent.Select(item => item.Id).SequenceEqual([gradeA.Id]), "Student grade filter must return the saved grade.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Grades.CreateAsync(gradeRequest, professorA.Id, cancellationToken),
+            StatusCodes.Status409Conflict,
+            "A student assessment name must be unique within an enrollment.");
+        Console.WriteLine("PASS criação, listagem e unicidade de notas no MySQL.");
+
         var classesA = await services.Classes.GetAllAsync(professorA.Id, cancellationToken);
         var classesB = await services.Classes.GetAllAsync(professorB.Id, cancellationToken);
         IntegrationAssert.True(classesA.Select(item => item.Id).SequenceEqual([classA.Id]), "Professor A must see only their class.");
