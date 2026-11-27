@@ -160,6 +160,15 @@ internal static class IntegrationScenarioRunner
             StatusCodes.Status404NotFound,
             "Professor A must not read a student outside their roster.");
         Console.WriteLine("PASS matrículas e consultas limitadas às turmas de cada professor.");
+
+        await services.Enrollments.DeleteAsync(enrollmentOnlyB.Id, cancellationToken);
+        var enrollmentsAfterDelete = await services.Enrollments.GetAllAsync(classB.Id, professorId: null, cancellationToken);
+        IntegrationAssert.True(enrollmentsAfterDelete.All(item => item.Id != enrollmentOnlyB.Id), "Deleted enrollment must disappear from the class listing.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Enrollments.DeleteAsync(enrollmentOnlyB.Id, cancellationToken),
+            StatusCodes.Status404NotFound,
+            "Deleting a missing enrollment must return not found.");
+        Console.WriteLine("PASS exclusão e consulta de ausência da matrícula no MySQL.");
         return 0;
     }
 }
