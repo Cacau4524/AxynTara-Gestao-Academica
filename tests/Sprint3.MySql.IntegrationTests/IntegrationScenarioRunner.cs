@@ -179,6 +179,21 @@ internal static class IntegrationScenarioRunner
             "A professor must not delete a grade in another professor's class.");
         Console.WriteLine("PASS isolamento de notas e bloqueio de escrita entre professores.");
 
+        var averageA = await services.Averages.GetAsync(sharedStudent.Id, professorA.Id, cancellationToken);
+        var averageB = await services.Averages.GetAsync(sharedStudent.Id, professorB.Id, cancellationToken);
+        var averageAdmin = await services.Averages.GetAsync(sharedStudent.Id, professorId: null, cancellationToken);
+        IntegrationAssert.Equal(1, averageA.AssessmentCount, "Professor A average must include only their class grades.");
+        IntegrationAssert.Equal(9.25m, averageA.AverageScore, "Professor A average must use their grade values.");
+        IntegrationAssert.Equal(1, averageB.AssessmentCount, "Professor B average must include only their class grades.");
+        IntegrationAssert.Equal(7m, averageB.AverageScore, "Professor B average must use their grade values.");
+        IntegrationAssert.Equal(2, averageAdmin.AssessmentCount, "Admin average must include grades across classes.");
+        IntegrationAssert.Equal(8.13m, averageAdmin.AverageScore, "Admin average must round the overall grade mean to two decimals.");
+        var emptyAverage = await services.Averages.GetAsync(studentOnlyB.Id, professorId: null, cancellationToken);
+        IntegrationAssert.Equal(0, emptyAverage.AssessmentCount, "A student without grades must have zero assessments.");
+        IntegrationAssert.Equal<decimal?>(null, emptyAverage.AverageScore, "A student without grades must have a null average.");
+        IntegrationAssert.Equal("Sem notas", emptyAverage.Result, "A student without grades must receive the no-grades result.");
+        Console.WriteLine("PASS médias gerais e limitadas por professor calculadas via MySQL.");
+
         var classesA = await services.Classes.GetAllAsync(professorA.Id, cancellationToken);
         var classesB = await services.Classes.GetAllAsync(professorB.Id, cancellationToken);
         IntegrationAssert.True(classesA.Select(item => item.Id).SequenceEqual([classA.Id]), "Professor A must see only their class.");
