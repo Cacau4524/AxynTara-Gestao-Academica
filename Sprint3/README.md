@@ -70,6 +70,8 @@ CPF, e-mail, matrícula, código de disciplina e vínculos recebem validação. 
 
 <pre><code>dotnet run --project .\tests\Sprint3.Tests\Sprint3.Tests.csproj</code></pre>
 
+Testes de integração MySQL usam uma base descartável separada. Configure `ConnectionStrings__IntegrationTest` apontando para o schema vazio `academic_management_integration` antes de executar `dotnet run --project .\tests\Sprint3.MySql.IntegrationTests\Sprint3.MySql.IntegrationTests.csproj`. O verificador recusa qualquer outro schema.
+
 O resultado da revisão de segurança e das verificações, incluindo os limites de integração com MySQL, está em [docs/revisao-e-verificacao.md](docs/revisao-e-verificacao.md).
 
 ## Organização
