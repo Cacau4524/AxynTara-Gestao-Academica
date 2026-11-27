@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 internal static class IntegrationScenarioRunner
 {
     public static async Task<int> RunAsync(IntegrationSession session, CancellationToken cancellationToken = default)
@@ -31,6 +33,20 @@ internal static class IntegrationScenarioRunner
         var listed = await services.Students.GetAllAsync(professorId: null, cancellationToken: cancellationToken);
         IntegrationAssert.True(listed.Any(student => student.Id == created.Id), "Admin student listing must include the created row.");
         Console.WriteLine("PASS aluno cadastrado e consultado por ID e listagem via MySQL.");
+
+        var updateRequest = data.Student("update");
+        var updated = await services.Students.UpdateAsync(created.Id, updateRequest, cancellationToken);
+        IntegrationAssert.Equal(updateRequest.FullName, updated.FullName, "Student update must persist the new name.");
+        IntegrationAssert.Equal(updateRequest.Email.ToLowerInvariant(), updated.Email, "Student update must persist the new email.");
+
+        await services.Students.DeleteAsync(created.Id, cancellationToken);
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Students.GetAsync(created.Id, professorId: null, cancellationToken: cancellationToken),
+            StatusCodes.Status404NotFound,
+            "Deleted student lookup must return not found.");
+        var remaining = await services.Students.GetAllAsync(professorId: null, cancellationToken: cancellationToken);
+        IntegrationAssert.True(remaining.All(student => student.Id != created.Id), "Deleted student must disappear from the MySQL listing.");
+        Console.WriteLine("PASS aluno atualizado, excluído e ausente das consultas MySQL.");
         return 0;
     }
 }
