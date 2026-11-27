@@ -1,4 +1,6 @@
 using MySql.Data.MySqlClient;
+using Microsoft.EntityFrameworkCore;
+using Sprint3.Data;
 
 if (args.Contains("--self-test", StringComparer.Ordinal))
     return IntegrationTargetTests.Run();
@@ -41,6 +43,30 @@ try
     }
 
     Console.WriteLine($"PASS inspeção somente leitura: estado {schemaState}, {tables.Count} tabelas.");
+    await connection.CloseAsync();
+
+    var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+        .UseMySQL(target.ConnectionString)
+        .Options;
+    await using (var db = new ApplicationDbContext(options))
+        await db.Database.MigrateAsync();
+
+    await connection.OpenAsync();
+    var migratedTables = await IntegrationSchemaInspector.ReadTableNamesAsync(connection);
+    if (IntegrationSchemaPolicy.Assess(migratedTables) != IntegrationSchemaState.ExistingProjectSchema)
+    {
+        Console.Error.WriteLine("FAIL o schema pós-migration não contém exatamente as tabelas esperadas.");
+        return 4;
+    }
+
+    var postMigrationUnsafeState = await IntegrationSchemaInspector.FindUnsafeSchemaStateAsync(connection, migratedTables);
+    if (postMigrationUnsafeState is not null)
+    {
+        Console.Error.WriteLine($"FAIL validação pós-migration: {postMigrationUnsafeState}");
+        return 4;
+    }
+
+    Console.WriteLine($"PASS migration aplicada/verificada; {migratedTables.Count} tabelas esperadas no schema de teste.");
     return 0;
 }
 catch (MySqlException exception)
