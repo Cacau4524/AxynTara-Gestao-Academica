@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Sprint3.Data;
+using Sprint3.DTOs;
 using Sprint3.Models;
 using Sprint3.Repositories;
+using Sprint3.Security;
 using Sprint3.Services;
 
 internal sealed class IntegrationServices
@@ -13,7 +16,8 @@ internal sealed class IntegrationServices
         ISchoolClassService classes,
         IEnrollmentService enrollments,
         IGradeService grades,
-        IStudentAverageService averages)
+        IStudentAverageService averages,
+        IAuthService auth)
     {
         Students = students;
         Professors = professors;
@@ -22,6 +26,7 @@ internal sealed class IntegrationServices
         Enrollments = enrollments;
         Grades = grades;
         Averages = averages;
+        Auth = auth;
     }
 
     public IStudentService Students { get; }
@@ -31,6 +36,7 @@ internal sealed class IntegrationServices
     public IEnrollmentService Enrollments { get; }
     public IGradeService Grades { get; }
     public IStudentAverageService Averages { get; }
+    public IAuthService Auth { get; }
 
     public static IntegrationServices Create(ApplicationDbContext db, decimal passingScore = 6m)
     {
@@ -40,6 +46,16 @@ internal sealed class IntegrationServices
         var classes = new SchoolClassRepository(db);
         var enrollments = new EnrollmentRepository(db);
         var grades = new GradeRepository(db);
+        var accounts = new UserAccountRepository(db);
+        var passwordHasher = new PasswordHasher<UserAccount>();
+        var jwt = Options.Create(new JwtOptions
+        {
+            Issuer = "Sprint3.IntegrationTests",
+            Audience = "Sprint3.IntegrationTests",
+            SigningKey = "integration-test-signing-key-with-at-least-thirty-two-bytes",
+            ExpirationMinutes = 10
+        });
+        var professorRepository = new EfRepository<Professor>(db);
 
         return new IntegrationServices(
             new StudentService(students),
@@ -47,7 +63,8 @@ internal sealed class IntegrationServices
             new DisciplineService(disciplines),
             new SchoolClassService(classes, new EfRepository<Discipline>(db), new EfRepository<Professor>(db)),
             new EnrollmentService(enrollments, new EfRepository<Student>(db), new EfRepository<SchoolClass>(db)),
-            new GradeService(grades, enrollments, new EfRepository<Professor>(db)),
-            new StudentAverageService(students, grades, Options.Create(new AcademicOptions { PassingScore = passingScore })));
+            new GradeService(grades, enrollments, professorRepository),
+            new StudentAverageService(students, grades, Options.Create(new AcademicOptions { PassingScore = passingScore })),
+            new AuthService(accounts, professorRepository, passwordHasher, new JwtTokenService(jwt)));
     }
 }
