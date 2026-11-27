@@ -88,6 +88,21 @@ internal static class IntegrationScenarioRunner
             StatusCodes.Status404NotFound,
             "Deleted professor lookup must return not found.");
         Console.WriteLine("PASS CRUD completo de professor sem vínculos via MySQL.");
+
+        var disciplineRequest = data.Discipline("crud");
+        var discipline = await services.Disciplines.CreateAsync(disciplineRequest, cancellationToken);
+        IntegrationAssert.True(discipline.Id > 0, "MySQL must generate a discipline primary key.");
+        var listedDisciplines = await services.Disciplines.GetAllAsync(cancellationToken);
+        IntegrationAssert.True(listedDisciplines.Any(item => item.Id == discipline.Id), "Discipline listing must include the created row.");
+        var updatedDisciplineRequest = data.Discipline("crud-updated");
+        var updatedDiscipline = await services.Disciplines.UpdateAsync(discipline.Id, updatedDisciplineRequest, cancellationToken);
+        IntegrationAssert.Equal(updatedDisciplineRequest.Name, updatedDiscipline.Name, "Discipline update must persist the new name.");
+        await services.Disciplines.DeleteAsync(discipline.Id, cancellationToken);
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Disciplines.GetAsync(discipline.Id, cancellationToken),
+            StatusCodes.Status404NotFound,
+            "Deleted discipline lookup must return not found.");
+        Console.WriteLine("PASS CRUD completo de disciplina sem vínculos via MySQL.");
         return 0;
     }
 }
