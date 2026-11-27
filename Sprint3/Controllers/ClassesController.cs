@@ -13,11 +13,11 @@ public sealed class ClassesController(ISchoolClassService classes) : ControllerB
 {
     [HttpGet]
     public Task<IReadOnlyList<SchoolClassResponse>> GetAll(CancellationToken cancellationToken) =>
-        classes.GetAllAsync(cancellationToken);
+        classes.GetAllAsync(UserScope.ProfessorId(User), cancellationToken);
 
     [HttpGet("{id:int}")]
     public Task<SchoolClassResponse> GetById(int id, CancellationToken cancellationToken) =>
-        classes.GetAsync(id, cancellationToken);
+        classes.GetAsync(id, UserScope.ProfessorId(User), cancellationToken);
 
     [HttpPost]
     [Authorize(Roles = UserRoles.Admin)]

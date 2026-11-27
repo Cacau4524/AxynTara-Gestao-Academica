@@ -81,27 +81,36 @@ public sealed class DisciplineRepository(ApplicationDbContext context) : EfRepos
 
 public interface ISchoolClassRepository : IRepository<SchoolClass>
 {
-    Task<IReadOnlyList<SchoolClass>> ListDetailedAsync(CancellationToken cancellationToken = default);
-    Task<SchoolClass?> GetDetailedByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SchoolClass>> ListDetailedAsync(CancellationToken cancellationToken = default, int? professorId = null);
+    Task<SchoolClass?> GetDetailedByIdAsync(int id, CancellationToken cancellationToken = default, int? professorId = null);
     Task<bool> HasConflictAsync(string name, int academicYear, int disciplineId, int? excludingId = null, CancellationToken cancellationToken = default);
     Task<bool> HasEnrollmentsAsync(int schoolClassId, CancellationToken cancellationToken = default);
 }
 
 public sealed class SchoolClassRepository(ApplicationDbContext context) : EfRepository<SchoolClass>(context), ISchoolClassRepository
 {
-    public async Task<IReadOnlyList<SchoolClass>> ListDetailedAsync(CancellationToken cancellationToken = default) =>
-        await Context.Classes.AsNoTracking()
+    public async Task<IReadOnlyList<SchoolClass>> ListDetailedAsync(CancellationToken cancellationToken = default, int? professorId = null)
+    {
+        var query = Context.Classes.AsNoTracking()
             .Include(schoolClass => schoolClass.Discipline)
             .Include(schoolClass => schoolClass.Professor)
+            .AsQueryable();
+
+        if (professorId.HasValue)
+            query = query.Where(schoolClass => schoolClass.ProfessorId == professorId.Value);
+
+        return await query
             .OrderBy(schoolClass => schoolClass.AcademicYear)
             .ThenBy(schoolClass => schoolClass.Name)
             .ToListAsync(cancellationToken);
+    }
 
-    public Task<SchoolClass?> GetDetailedByIdAsync(int id, CancellationToken cancellationToken = default) =>
+    public Task<SchoolClass?> GetDetailedByIdAsync(int id, CancellationToken cancellationToken = default, int? professorId = null) =>
         Context.Classes
             .Include(schoolClass => schoolClass.Discipline)
             .Include(schoolClass => schoolClass.Professor)
-            .FirstOrDefaultAsync(schoolClass => schoolClass.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(schoolClass => schoolClass.Id == id
+                && (!professorId.HasValue || schoolClass.ProfessorId == professorId.Value), cancellationToken);
 
     public Task<bool> HasConflictAsync(string name, int academicYear, int disciplineId, int? excludingId = null, CancellationToken cancellationToken = default) =>
         Context.Classes.AnyAsync(schoolClass => schoolClass.Id != excludingId

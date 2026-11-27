@@ -19,30 +19,20 @@ public sealed class GradesController(IGradeService grades) : ControllerBase
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Professor)]
     public async Task<ActionResult<GradeResponse>> Create(SaveGradeRequest request, CancellationToken cancellationToken)
     {
-        var grade = await grades.CreateAsync(request, GetProfessorScope(), cancellationToken);
+        var grade = await grades.CreateAsync(request, UserScope.ProfessorId(User), cancellationToken);
         return CreatedAtAction(nameof(GetAll), new { studentId = grade.StudentId }, grade);
     }
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Professor)]
     public Task<GradeResponse> Update(int id, SaveGradeRequest request, CancellationToken cancellationToken) =>
-        grades.UpdateAsync(id, request, GetProfessorScope(), cancellationToken);
+        grades.UpdateAsync(id, request, UserScope.ProfessorId(User), cancellationToken);
 
     [HttpDelete("{id:int}")]
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Professor)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        await grades.DeleteAsync(id, GetProfessorScope(), cancellationToken);
+        await grades.DeleteAsync(id, UserScope.ProfessorId(User), cancellationToken);
         return NoContent();
-    }
-
-    private int? GetProfessorScope()
-    {
-        if (User.IsInRole(UserRoles.Admin))
-            return null;
-
-        return int.TryParse(User.FindFirst(UserClaims.ProfessorId)?.Value, out var id)
-            ? id
-            : throw new DomainException(StatusCodes.Status403Forbidden, "A conta de professor não possui vínculo acadêmico válido.");
     }
 }
