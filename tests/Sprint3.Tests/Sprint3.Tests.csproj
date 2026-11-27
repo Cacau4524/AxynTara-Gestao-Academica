@@ -6,6 +6,9 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="../../Sprint3/DTOs/AcademicDtos.cs" Link="DTOs/AcademicDtos.cs" />
+    <Compile Include="../../Sprint3/DTOs/AuthDtos.cs" Link="DTOs/AuthDtos.cs" />
     <Compile Include="../../Sprint3/Services/AcademicRules.cs" Link="Services/AcademicRules.cs" />
     <Compile Include="../../Sprint3/Validation/CpfAttribute.cs" Link="Validation/CpfAttribute.cs" />
   </ItemGroup>
