@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Sprint3/Services/AcademicRules.cs" Link="Services/AcademicRules.cs" />
+    <Compile Include="../../Sprint3/Validation/CpfAttribute.cs" Link="Validation/CpfAttribute.cs" />
+  </ItemGroup>
+</Project>
