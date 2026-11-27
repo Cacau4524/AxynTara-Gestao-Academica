@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations;
+using Sprint3.Validation;
+
 internal static class IntegrationTargetTests
 {
     public static int Run()
@@ -48,8 +51,27 @@ internal static class IntegrationTargetTests
             }
         }
 
-        Console.WriteLine($"{checks.Length + schemaChecks.Length - failures}/{checks.Length + schemaChecks.Length} target-safety checks passed.");
+        var data = new IntegrationDataFactory();
+        var cpf1 = data.Student("cpf-a").Cpf;
+        var cpf2 = data.Professor("cpf-b").Cpf;
+        Check("generates an accepted 11-digit CPF", cpf1.Length == 11 &&
+            new CpfAttribute().GetValidationResult(cpf1, new ValidationContext(new object())) is null);
+        Check("generates different CPF values for separate people", cpf1 != cpf2);
+
+        var total = checks.Length + schemaChecks.Length + 2;
+        Console.WriteLine($"{total - failures}/{total} integration-safety checks passed.");
         return failures == 0 ? 0 : 1;
+
+        void Check(string name, bool passed)
+        {
+            if (passed)
+                Console.WriteLine($"PASS {name}");
+            else
+            {
+                failures++;
+                Console.Error.WriteLine($"FAIL {name}");
+            }
+        }
     }
 
     private static string Valid(string server, string database = IntegrationTarget.ExpectedDatabase,
