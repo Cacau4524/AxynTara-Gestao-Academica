@@ -194,6 +194,19 @@ internal static class IntegrationScenarioRunner
         IntegrationAssert.Equal("Sem notas", emptyAverage.Result, "A student without grades must receive the no-grades result.");
         Console.WriteLine("PASS médias gerais e limitadas por professor calculadas via MySQL.");
 
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Enrollments.DeleteAsync(enrollmentA.Id, cancellationToken),
+            StatusCodes.Status409Conflict,
+            "An enrollment with grades must not be deleted.");
+        await services.Grades.DeleteAsync(gradeA.Id, professorA.Id, cancellationToken);
+        var gradesAfterDelete = await services.Grades.GetAllAsync(sharedStudent.Id, professorA.Id, cancellationToken);
+        IntegrationAssert.True(gradesAfterDelete.All(item => item.Id != gradeA.Id), "Deleted grade must disappear from the student query.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Grades.DeleteAsync(gradeA.Id, professorA.Id, cancellationToken),
+            StatusCodes.Status404NotFound,
+            "Deleting a missing grade must return not found.");
+        Console.WriteLine("PASS exclusão de notas e proteção da matrícula relacionada.");
+
         var classesA = await services.Classes.GetAllAsync(professorA.Id, cancellationToken);
         var classesB = await services.Classes.GetAllAsync(professorB.Id, cancellationToken);
         IntegrationAssert.True(classesA.Select(item => item.Id).SequenceEqual([classA.Id]), "Professor A must see only their class.");
