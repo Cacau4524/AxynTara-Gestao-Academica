@@ -71,6 +71,11 @@ try
 }
 catch (MySqlException exception)
 {
-    Console.Error.WriteLine($"FAIL conexão MySQL recusada (código {exception.Number}). Verifique serviço, usuário e senha; nenhum dado foi alterado.");
+    Console.Error.WriteLine($"FAIL etapa MySQL recusada (código {exception.Number}). CRUD não foi iniciado; confira o schema isolado antes de repetir, pois DDL pode ter sido aplicado parcialmente.");
     return 1;
+}
+catch (Exception exception) when (exception is not OperationCanceledException)
+{
+    Console.Error.WriteLine($"FAIL preparação MySQL ({exception.GetType().Name}). CRUD não foi iniciado; confira o schema isolado antes de repetir.");
+    return 4;
 }
