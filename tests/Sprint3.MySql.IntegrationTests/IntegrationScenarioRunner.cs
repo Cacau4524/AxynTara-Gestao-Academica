@@ -103,6 +103,23 @@ internal static class IntegrationScenarioRunner
             StatusCodes.Status404NotFound,
             "Deleted discipline lookup must return not found.");
         Console.WriteLine("PASS CRUD completo de disciplina sem vínculos via MySQL.");
+
+        var classProfessor = await services.Professors.CreateAsync(data.Professor("class-owner"), cancellationToken);
+        var classDiscipline = await services.Disciplines.CreateAsync(data.Discipline("class-subject"), cancellationToken);
+        var classRequest = data.SchoolClass(classDiscipline.Id, classProfessor.Id, "crud");
+        var schoolClass = await services.Classes.CreateAsync(classRequest, cancellationToken);
+        IntegrationAssert.True(schoolClass.Id > 0, "MySQL must generate a class primary key.");
+        IntegrationAssert.Equal(classProfessor.Id, schoolClass.ProfessorId, "Class must persist its professor foreign key.");
+        IntegrationAssert.Equal(classDiscipline.Id, schoolClass.DisciplineId, "Class must persist its discipline foreign key.");
+        var listedClasses = await services.Classes.GetAllAsync(professorId: null, cancellationToken: cancellationToken);
+        IntegrationAssert.True(listedClasses.Any(item => item.Id == schoolClass.Id), "Class listing must include the created row.");
+        var updatedClassRequest = data.SchoolClass(classDiscipline.Id, classProfessor.Id, "crud-updated");
+        var updatedClass = await services.Classes.UpdateAsync(schoolClass.Id, updatedClassRequest, cancellationToken);
+        IntegrationAssert.Equal(updatedClassRequest.Name, updatedClass.Name, "Class update must persist the new name.");
+        await services.Classes.DeleteAsync(schoolClass.Id, cancellationToken);
+        await services.Professors.DeleteAsync(classProfessor.Id, cancellationToken);
+        await services.Disciplines.DeleteAsync(classDiscipline.Id, cancellationToken);
+        Console.WriteLine("PASS CRUD completo de turma com chaves estrangeiras MySQL.");
         return 0;
     }
 }
