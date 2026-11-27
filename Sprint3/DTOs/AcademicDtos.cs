@@ -23,7 +23,7 @@ public sealed class SaveStudentRequest
 public sealed record StudentResponse(
     int Id,
     string FullName,
-    string Email,
+    string? Email,
     string EnrollmentNumber,
     bool IsActive,
     DateTime CreatedAtUtc);

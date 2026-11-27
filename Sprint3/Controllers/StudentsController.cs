@@ -14,13 +14,13 @@ public sealed class StudentsController(IStudentService students, IStudentAverage
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<StudentResponse>), StatusCodes.Status200OK)]
     public Task<IReadOnlyList<StudentResponse>> GetAll(CancellationToken cancellationToken) =>
-        students.GetAllAsync(cancellationToken);
+        students.GetAllAsync(UserScope.ProfessorId(User), cancellationToken);
 
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(StudentResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<StudentResponse> GetById(int id, CancellationToken cancellationToken) =>
-        students.GetAsync(id, cancellationToken);
+        students.GetAsync(id, UserScope.ProfessorId(User), cancellationToken);
 
     [HttpGet("{id:int}/average")]
     [ProducesResponseType(typeof(StudentAverageResponse), StatusCodes.Status200OK)]
