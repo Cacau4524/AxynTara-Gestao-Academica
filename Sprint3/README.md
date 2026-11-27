@@ -70,6 +70,8 @@ CPF, e-mail, matrícula, código de disciplina e vínculos recebem validação. 
 
 <pre><code>dotnet run --project .\tests\Sprint3.Tests\Sprint3.Tests.csproj</code></pre>
 
+O resultado da revisão de segurança e das verificações, incluindo os limites de integração com MySQL, está em [docs/revisao-e-verificacao.md](docs/revisao-e-verificacao.md).
+
 ## Organização
 
 - Sprint3/Controllers: endpoints REST
