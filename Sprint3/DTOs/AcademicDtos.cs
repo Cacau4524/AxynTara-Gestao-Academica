@@ -24,7 +24,6 @@ public sealed record StudentResponse(
     int Id,
     string FullName,
     string Email,
-    string Cpf,
     string EnrollmentNumber,
     bool IsActive,
     DateTime CreatedAtUtc);
@@ -50,7 +49,6 @@ public sealed record ProfessorResponse(
     int Id,
     string FullName,
     string Email,
-    string Cpf,
     string StaffNumber,
     bool IsActive,
     DateTime CreatedAtUtc);

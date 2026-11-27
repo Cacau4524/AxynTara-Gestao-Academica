@@ -74,7 +74,7 @@ public sealed class StudentService(IStudentRepository students) : IStudentServic
     }
 
     private static StudentResponse Map(Student student) => new(
-        student.Id, student.FullName, student.Email, student.Cpf,
+        student.Id, student.FullName, student.Email,
         student.EnrollmentNumber, student.IsActive, student.CreatedAtUtc);
 }
 
@@ -147,7 +147,7 @@ public sealed class ProfessorService(IProfessorRepository professors) : IProfess
     }
 
     private static ProfessorResponse Map(Professor professor) => new(
-        professor.Id, professor.FullName, professor.Email, professor.Cpf,
+        professor.Id, professor.FullName, professor.Email,
         professor.StaffNumber, professor.IsActive, professor.CreatedAtUtc);
 }
 
