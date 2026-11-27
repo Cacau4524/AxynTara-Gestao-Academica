@@ -73,6 +73,21 @@ internal static class IntegrationScenarioRunner
 
         await services.Students.DeleteAsync(identitySource.Id, cancellationToken);
         Console.WriteLine("PASS conflitos de e-mail, CPF e matrícula rejeitados no MySQL.");
+
+        var professorRequest = data.Professor("crud");
+        var professor = await services.Professors.CreateAsync(professorRequest, cancellationToken);
+        IntegrationAssert.True(professor.Id > 0, "MySQL must generate a professor primary key.");
+        var listedProfessors = await services.Professors.GetAllAsync(cancellationToken);
+        IntegrationAssert.True(listedProfessors.Any(item => item.Id == professor.Id), "Professor listing must include the created row.");
+        var updatedProfessorRequest = data.Professor("crud-updated");
+        var updatedProfessor = await services.Professors.UpdateAsync(professor.Id, updatedProfessorRequest, cancellationToken);
+        IntegrationAssert.Equal(updatedProfessorRequest.FullName, updatedProfessor.FullName, "Professor update must persist the new name.");
+        await services.Professors.DeleteAsync(professor.Id, cancellationToken);
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Professors.GetAsync(professor.Id, cancellationToken),
+            StatusCodes.Status404NotFound,
+            "Deleted professor lookup must return not found.");
+        Console.WriteLine("PASS CRUD completo de professor sem vínculos via MySQL.");
         return 0;
     }
 }
