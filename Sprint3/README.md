@@ -1,27 +1,79 @@
-# Desafio Sprint 3 - Desenvolvimento de APIs .NET
+# Sistema de Gestão Acadêmica
 
-## Sobre o Projeto:
-Este é um projeto base para o desenvolvimento de uma API REST funcional.
+API REST e interface web para gerir alunos, professores, disciplinas, turmas, matrículas e notas. A aplicação usa ASP.NET Core 10, Entity Framework Core 10 e MySQL. O painel é servido pela própria aplicação.
 
-## Tecnologias Utilizadas:
-- ASP.NET Core Web API
-- Entity Framework Core
-- JWT (Autenticação)
-- Swagger (Documentação)
-- SQL Server / MySQL
+## Requisitos
 
-## Como rodar o projeto:
-1. Clone o repositório.
-2. Configure a string de conexão no `appsettings.json`.
-3. No Console do Gerenciador de Pacotes, execute:
-   `Update-Database`
-4. Execute o projeto (F5) para abrir o Swagger.
+- .NET SDK 10
+- MySQL 8.0+
+- Git
+- Um cliente HTTP, como Swagger ou o arquivo Sprint3.http
 
-## Arquitetura:
-O projeto segue o padrão de camadas (Controllers -> Services -> Repositories) para garantir a separação de responsabilidades.
+## Configuração local
 
-## Instalação dos Pacotes Essenciais (NuGet):
-dotnet add package Microsoft.EntityFrameworkCore.Design
-dotnet add package Microsoft.EntityFrameworkCore.Tools
-dotnet add package Microsoft.EntityFrameworkCore.SqlServer
-dotnet add package Swashbuckle.AspNetCore
+1. Crie o banco vazio:
+
+<pre><code>CREATE DATABASE academic_management
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_0900_ai_ci;</code></pre>
+
+   O mesmo comando está em database/000_create_database.sql. Configure um usuário MySQL da aplicação com acesso a esse banco.
+
+2. Configure as variáveis de ambiente antes de iniciar. No PowerShell:
+
+<pre><code>$env:ConnectionStrings__DefaultConnection = "Server=localhost;Port=3306;Database=academic_management;User ID=academic_app;Password=SUA_SENHA_MYSQL;"
+$env:Jwt__SigningKey = "SUBSTITUA_POR_UMA_CHAVE_ALEATORIA_COM_32_BYTES_OU_MAIS"
+$env:BootstrapAdmin__Email = "admin@instituicao.local"
+$env:BootstrapAdmin__Password = "DefinaUmaSenhaForteCom12+"</code></pre>
+
+   Use uma chave JWT e senhas próprias em cada ambiente. Não as grave no repositório. O administrador inicial só é criado se e-mail e senha estiverem configurados e o e-mail ainda não existir. A inicialização não altera contas existentes.
+
+3. Na raiz do repositório, restaure ferramentas e pacotes, aplique as migrations e inicie a aplicação:
+
+<pre><code>dotnet tool restore
+dotnet restore
+dotnet ef database update --project .\Sprint3\Sprint3.csproj --startup-project .\Sprint3\Sprint3.csproj
+dotnet run --project .\Sprint3\Sprint3.csproj</code></pre>
+
+   A migration inicial também está registrada como SQL em database/migrations/001_initial_academic_schema.sql. O projeto não aplica migrations automaticamente ao iniciar.
+
+4. Acesse a interface no endereço informado pelo dotnet run. Em desenvolvimento, a documentação interativa fica em /swagger.
+
+## Autenticação e autorização
+
+Faça login em POST /api/auth/login com e-mail e senha. Envie o token retornado como Authorization: Bearer <token> nas rotas protegidas.
+
+- Administradores mantêm cadastros, turmas e matrículas, além de poderem registrar notas.
+- Professores podem consultar os dados acadêmicos e registrar, atualizar ou excluir notas somente nas próprias turmas.
+- Um administrador cria o cadastro do professor e, depois, a conta vinculada em POST /api/auth/professor-accounts.
+
+## Rotas principais
+
+| Recurso | Rotas |
+| --- | --- |
+| Alunos | GET/POST /api/students, GET/PUT/DELETE /api/students/{id}, GET /api/students/{id}/average |
+| Professores | GET/POST /api/professors, GET/PUT/DELETE /api/professors/{id} |
+| Disciplinas | GET/POST /api/disciplines, GET/PUT/DELETE /api/disciplines/{id} |
+| Turmas | GET/POST /api/classes, GET/PUT/DELETE /api/classes/{id} |
+| Matrículas | GET/POST /api/enrollments, GET/DELETE /api/enrollments/{id} |
+| Notas | GET/POST /api/grades, GET/PUT/DELETE /api/grades/{id} |
+| Autenticação | POST /api/auth/login, POST /api/auth/professor-accounts |
+
+A nota aceita valores de 0 a 10. A média considera as avaliações registradas para o aluno; a nota mínima para aprovação é configurável em Academic:PassingScore (padrão 6,0). Sem notas, a API retorna Sem notas e média nula.
+
+CPF, e-mail, matrícula, código de disciplina e vínculos recebem validação. Restrições de relacionamento impedem apagar dados com histórico dependente; nesses casos, inative o registro quando houver essa opção. A API retorna detalhes de validação e conflito sem expor informações internas do banco.
+
+## Testes
+
+<pre><code>dotnet run --project .\tests\Sprint3.Tests\Sprint3.Tests.csproj</code></pre>
+
+## Organização
+
+- Sprint3/Controllers: endpoints REST
+- Sprint3/Services: regras acadêmicas e de autenticação
+- Sprint3/Repositories: acesso a dados
+- Sprint3/Models e Sprint3/DTOs: entidades e contratos HTTP
+- Sprint3/Migrations: migrations do EF Core
+- Sprint3/wwwroot: interface web
+- database: SQL de criação do banco e migration inicial
+- tests: testes automatizados das regras e validações
