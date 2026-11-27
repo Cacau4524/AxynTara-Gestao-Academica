@@ -65,7 +65,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 builder.Services.AddAuthorization();
-builder.Services.Configure<AcademicOptions>(builder.Configuration.GetSection("Academic"));
+builder.Services.AddOptions<AcademicOptions>()
+    .Bind(builder.Configuration.GetSection("Academic"))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 builder.Services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
 builder.Services.AddScoped<IStudentRepository, StudentRepository>();
