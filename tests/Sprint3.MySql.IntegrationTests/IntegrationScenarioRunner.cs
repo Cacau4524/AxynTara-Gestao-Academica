@@ -131,6 +131,15 @@ internal static class IntegrationScenarioRunner
         var enrollmentA = await services.Enrollments.CreateAsync(data.Enrollment(sharedStudent.Id, classA.Id), cancellationToken);
         var enrollmentB = await services.Enrollments.CreateAsync(data.Enrollment(sharedStudent.Id, classB.Id), cancellationToken);
         var enrollmentOnlyB = await services.Enrollments.CreateAsync(data.Enrollment(studentOnlyB.Id, classB.Id), cancellationToken);
+        IntegrationAssert.Equal(sharedStudent.Id, enrollmentA.StudentId, "Enrollment must persist its student foreign key.");
+        IntegrationAssert.Equal(classA.Id, enrollmentA.SchoolClassId, "Enrollment must persist its class foreign key.");
+        var classAEnrollments = await services.Enrollments.GetAllAsync(classA.Id, professorId: null, cancellationToken);
+        IntegrationAssert.True(classAEnrollments.Select(item => item.Id).SequenceEqual([enrollmentA.Id]), "Class enrollment filter must return only enrollments in that class.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Enrollments.CreateAsync(data.Enrollment(sharedStudent.Id, classA.Id), cancellationToken),
+            StatusCodes.Status409Conflict,
+            "A student cannot be enrolled twice in the same class.");
+        Console.WriteLine("PASS criação, consulta filtrada e duplicidade de matrícula no MySQL.");
 
         var classesA = await services.Classes.GetAllAsync(professorA.Id, cancellationToken);
         var classesB = await services.Classes.GetAllAsync(professorB.Id, cancellationToken);
