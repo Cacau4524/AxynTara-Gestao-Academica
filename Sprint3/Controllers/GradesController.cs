@@ -13,7 +13,7 @@ public sealed class GradesController(IGradeService grades) : ControllerBase
 {
     [HttpGet]
     public Task<IReadOnlyList<GradeResponse>> GetAll([FromQuery] int? studentId, CancellationToken cancellationToken) =>
-        grades.GetAllAsync(studentId, cancellationToken);
+        grades.GetAllAsync(studentId, UserScope.ProfessorId(User), cancellationToken);
 
     [HttpPost]
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Professor)]

@@ -374,7 +374,7 @@ public sealed class EnrollmentService(
 
 public interface IGradeService
 {
-    Task<IReadOnlyList<GradeResponse>> GetAllAsync(int? studentId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<GradeResponse>> GetAllAsync(int? studentId, int? professorId, CancellationToken cancellationToken);
     Task<GradeResponse> CreateAsync(SaveGradeRequest request, int? professorId, CancellationToken cancellationToken);
     Task<GradeResponse> UpdateAsync(int id, SaveGradeRequest request, int? professorId, CancellationToken cancellationToken);
     Task DeleteAsync(int id, int? professorId, CancellationToken cancellationToken);
@@ -385,8 +385,8 @@ public sealed class GradeService(
     IEnrollmentRepository enrollments,
     IRepository<Professor> professors) : IGradeService
 {
-    public async Task<IReadOnlyList<GradeResponse>> GetAllAsync(int? studentId, CancellationToken cancellationToken) =>
-        (await grades.ListDetailedAsync(studentId, cancellationToken)).Select(Map).ToArray();
+    public async Task<IReadOnlyList<GradeResponse>> GetAllAsync(int? studentId, int? professorId, CancellationToken cancellationToken) =>
+        (await grades.ListDetailedAsync(studentId, cancellationToken, professorId)).Select(Map).ToArray();
 
     public async Task<GradeResponse> CreateAsync(SaveGradeRequest request, int? professorId, CancellationToken cancellationToken)
     {
@@ -414,6 +414,7 @@ public sealed class GradeService(
     {
         var grade = await grades.GetDetailedByIdAsync(id, cancellationToken)
             ?? throw DomainException.NotFound($"Nota {id} não encontrada.");
+        EnsureProfessorOwnsEnrollment(grade.Enrollment!, professorId);
         var enrollment = await FindEnrollmentAsync(request.EnrollmentId, cancellationToken);
         await EnsureCanRecordAsync(enrollment, professorId, cancellationToken);
         var assessmentName = ValueNormalization.Text(request.AssessmentName);
@@ -445,8 +446,7 @@ public sealed class GradeService(
 
     private async Task EnsureCanRecordAsync(Enrollment enrollment, int? professorId, CancellationToken cancellationToken)
     {
-        if (professorId.HasValue && enrollment.SchoolClass?.ProfessorId != professorId.Value)
-            throw new DomainException(StatusCodes.Status403Forbidden, "Professores só podem lançar notas em suas próprias turmas.");
+        EnsureProfessorOwnsEnrollment(enrollment, professorId);
 
         if (professorId.HasValue)
         {
@@ -457,6 +457,12 @@ public sealed class GradeService(
 
         if (enrollment.Student is { IsActive: false } || enrollment.SchoolClass is { IsActive: false })
             throw DomainException.Conflict("Não é possível registrar nota em matrícula de aluno ou turma inativa.");
+    }
+
+    private static void EnsureProfessorOwnsEnrollment(Enrollment enrollment, int? professorId)
+    {
+        if (professorId.HasValue && enrollment.SchoolClass?.ProfessorId != professorId.Value)
+            throw new DomainException(StatusCodes.Status403Forbidden, "Professores só podem acessar notas de suas próprias turmas.");
     }
 
     private static GradeResponse Map(Grade grade) => new(
