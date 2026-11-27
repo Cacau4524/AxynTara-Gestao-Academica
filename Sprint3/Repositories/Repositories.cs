@@ -186,10 +186,10 @@ public sealed class EnrollmentRepository(ApplicationDbContext context) : EfRepos
 
 public interface IGradeRepository : IRepository<Grade>
 {
-    Task<IReadOnlyList<Grade>> ListDetailedAsync(int? studentId = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Grade>> ListDetailedAsync(int? studentId = null, CancellationToken cancellationToken = default, int? professorId = null);
     Task<Grade?> GetDetailedByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<bool> HasAssessmentConflictAsync(int enrollmentId, string assessmentName, int? excludingId = null, CancellationToken cancellationToken = default);
-    Task<List<decimal>> GetValuesForStudentAsync(int studentId, CancellationToken cancellationToken = default);
+    Task<List<decimal>> GetValuesForStudentAsync(int studentId, CancellationToken cancellationToken = default, int? professorId = null);
 }
 
 public sealed class GradeRepository(ApplicationDbContext context) : EfRepository<Grade>(context), IGradeRepository
@@ -202,11 +202,13 @@ public sealed class GradeRepository(ApplicationDbContext context) : EfRepository
             .ThenInclude(enrollment => enrollment.SchoolClass!)
                 .ThenInclude(schoolClass => schoolClass.Discipline);
 
-    public async Task<IReadOnlyList<Grade>> ListDetailedAsync(int? studentId = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Grade>> ListDetailedAsync(int? studentId = null, CancellationToken cancellationToken = default, int? professorId = null)
     {
         var query = DetailedQuery().AsNoTracking();
         if (studentId.HasValue)
             query = query.Where(grade => grade.Enrollment!.StudentId == studentId.Value);
+        if (professorId.HasValue)
+            query = query.Where(grade => grade.Enrollment!.SchoolClass!.ProfessorId == professorId.Value);
 
         return await query.OrderByDescending(grade => grade.RecordedAtUtc).ToListAsync(cancellationToken);
     }
@@ -219,11 +221,17 @@ public sealed class GradeRepository(ApplicationDbContext context) : EfRepository
             && grade.AssessmentName == assessmentName
             && grade.Id != excludingId, cancellationToken);
 
-    public Task<List<decimal>> GetValuesForStudentAsync(int studentId, CancellationToken cancellationToken = default) =>
-        Context.Grades.AsNoTracking()
-            .Where(grade => grade.Enrollment!.StudentId == studentId)
+    public Task<List<decimal>> GetValuesForStudentAsync(int studentId, CancellationToken cancellationToken = default, int? professorId = null)
+    {
+        var query = Context.Grades.AsNoTracking()
+            .Where(grade => grade.Enrollment!.StudentId == studentId);
+        if (professorId.HasValue)
+            query = query.Where(grade => grade.Enrollment!.SchoolClass!.ProfessorId == professorId.Value);
+
+        return query
             .Select(grade => grade.Value)
             .ToListAsync(cancellationToken);
+    }
 }
 
 public interface IUserAccountRepository
