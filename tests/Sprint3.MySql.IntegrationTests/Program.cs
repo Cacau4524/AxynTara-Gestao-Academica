@@ -33,6 +33,13 @@ try
         return 3;
     }
 
+    var unsafeState = await IntegrationSchemaInspector.FindUnsafeSchemaStateAsync(connection, tables);
+    if (unsafeState is not null)
+    {
+        Console.Error.WriteLine($"FAIL {unsafeState} Nenhuma migration ou operação CRUD foi executada.");
+        return 3;
+    }
+
     Console.WriteLine($"PASS inspeção somente leitura: estado {schemaState}, {tables.Count} tabelas.");
     return 0;
 }
