@@ -160,6 +160,25 @@ internal static class IntegrationScenarioRunner
         IntegrationAssert.Equal(9.25m, updatedGrade.Value, "Grade update must persist the new value.");
         Console.WriteLine("PASS atualização de nota no MySQL.");
 
+        var gradeB = await services.Grades.CreateAsync(data.Grade(enrollmentB.Id, "Avaliação professor B", 7m), professorB.Id, cancellationToken);
+        var visibleGradesA = await services.Grades.GetAllAsync(studentId: null, professorA.Id, cancellationToken);
+        var visibleGradesB = await services.Grades.GetAllAsync(studentId: null, professorB.Id, cancellationToken);
+        IntegrationAssert.True(visibleGradesA.Select(item => item.Id).SequenceEqual([gradeA.Id]), "Professor A must see only grades from their classes.");
+        IntegrationAssert.True(visibleGradesB.Select(item => item.Id).SequenceEqual([gradeB.Id]), "Professor B must see only grades from their classes.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Grades.CreateAsync(data.Grade(enrollmentB.Id, "Tentativa externa"), professorA.Id, cancellationToken),
+            StatusCodes.Status403Forbidden,
+            "A professor must not create a grade in another professor's class.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Grades.UpdateAsync(gradeB.Id, data.Grade(enrollmentB.Id, "Tentativa externa"), professorA.Id, cancellationToken),
+            StatusCodes.Status403Forbidden,
+            "A professor must not update a grade in another professor's class.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Grades.DeleteAsync(gradeB.Id, professorA.Id, cancellationToken),
+            StatusCodes.Status403Forbidden,
+            "A professor must not delete a grade in another professor's class.");
+        Console.WriteLine("PASS isolamento de notas e bloqueio de escrita entre professores.");
+
         var classesA = await services.Classes.GetAllAsync(professorA.Id, cancellationToken);
         var classesB = await services.Classes.GetAllAsync(professorB.Id, cancellationToken);
         IntegrationAssert.True(classesA.Select(item => item.Id).SequenceEqual([classA.Id]), "Professor A must see only their class.");
