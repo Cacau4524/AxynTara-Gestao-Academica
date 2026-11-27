@@ -121,12 +121,16 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<AdminBootstrapper>().EnsureAdminAsync();
 
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseMiddleware<ApiExceptionMiddleware>();
