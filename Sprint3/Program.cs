@@ -20,6 +20,9 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection para MySQL.");
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+var signingKeyBytes = Encoding.UTF8.GetBytes(jwtSettings.SigningKey);
+if (!JwtOptions.IsSigningKeyValid(jwtSettings.SigningKey))
+    throw new InvalidOperationException("Configure Jwt:SigningKey com uma chave exclusiva de ao menos 32 bytes.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseMySQL(connectionString));
 builder.Services.AddControllers();
@@ -45,11 +48,11 @@ builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection("Jwt"))
     .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer), "Jwt:Issuer é obrigatório.")
     .Validate(options => !string.IsNullOrWhiteSpace(options.Audience), "Jwt:Audience é obrigatório.")
-    .Validate(options => Encoding.UTF8.GetByteCount(options.SigningKey) >= 32, "Jwt:SigningKey deve ter ao menos 32 bytes.")
+    .Validate(options => JwtOptions.IsSigningKeyValid(options.SigningKey), "Jwt:SigningKey deve ter ao menos 32 bytes.")
     .Validate(options => options.ExpirationMinutes is > 0 and <= 1440, "Jwt:ExpirationMinutes deve estar entre 1 e 1440.")
     .ValidateOnStart();
 
-var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SigningKey));
+var signingKey = new SymmetricSecurityKey(signingKeyBytes);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

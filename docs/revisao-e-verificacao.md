@@ -10,13 +10,14 @@ Revisão realizada em 27/11/2026 para o Sprint 3 de Gestão Acadêmica.
 - A alteração de uma nota verifica a autorização sobre a matrícula atual e sobre a matrícula de destino.
 - CPF não aparece nas respostas da API; o e-mail dos alunos é omitido para professores.
 - A configuração da nota mínima para aprovação é validada ao iniciar a aplicação.
+- Não há chave JWT fixa no repositório; a aplicação exige uma chave exclusiva de pelo menos 32 bytes.
 - O login aceita até 10 tentativas por minuto por endereço IP e informa o bloqueio temporário com HTTP 429.
 - A aplicação define CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `Permissions-Policy`; respostas da API recebem `Cache-Control: no-store`. HSTS é aplicado fora do ambiente de desenvolvimento.
 
 ## Verificações executadas
 
 - Build da API: sucesso, zero avisos e zero erros.
-- Build e execução do conjunto automatizado: 28 de 28 verificações passaram, cobrindo cálculo de média, CPF, limites e validações dos DTOs, assinatura/emissor/audience/claims JWT e escopo de administrador/professor.
+- Build e execução do conjunto automatizado: 31 de 31 verificações passaram, cobrindo cálculo de média, CPF, limites e validações dos DTOs, assinatura/emissor/audience/claims JWT, escopo de administrador/professor e tamanho mínimo da chave JWT.
 - JavaScript: `node --check Sprint3/wwwroot/app.js` passou.
 - Smoke test HTTP em desenvolvimento: página inicial, JavaScript e Swagger responderam 200; consulta anônima de alunos respondeu 401.
 - Cabeçalhos: CSP, `nosniff`, `DENY` e `no-store` conferidos; Swagger permanece sem a CSP da interface.

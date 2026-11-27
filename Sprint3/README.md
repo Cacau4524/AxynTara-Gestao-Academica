@@ -26,7 +26,7 @@ $env:Jwt__SigningKey = "SUBSTITUA_POR_UMA_CHAVE_ALEATORIA_COM_32_BYTES_OU_MAIS"
 $env:BootstrapAdmin__Email = "admin@instituicao.local"
 $env:BootstrapAdmin__Password = "DefinaUmaSenhaForteCom12+"</code></pre>
 
-   Use uma chave JWT e senhas próprias em cada ambiente. Não as grave no repositório. O administrador inicial só é criado se e-mail e senha estiverem configurados e o e-mail ainda não existir. A inicialização não altera contas existentes.
+   Configure uma chave JWT exclusiva com pelo menos 32 bytes em cada ambiente; não há chave padrão no repositório e a API não inicia sem ela. Não grave chaves ou senhas no repositório. O administrador inicial só é criado se e-mail e senha estiverem configurados e o e-mail ainda não existir. A inicialização não altera contas existentes.
 
 3. Na raiz do repositório, restaure ferramentas e pacotes, aplique as migrations e inicie a aplicação:
 

@@ -100,7 +100,10 @@ var checks = new (string Name, Action Run)[]
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, UserRoles.Professor)], "test"));
         Check.Throws<DomainException>(() => UserScope.ProfessorId(principal), exception => Check.Equal(403, exception.StatusCode));
-    })
+    }),
+    ("Chave JWT vazia é rejeitada", () => Check.Equal(false, JwtOptions.IsSigningKeyValid(string.Empty))),
+    ("Chave JWT abaixo de 32 bytes é rejeitada", () => Check.Equal(false, JwtOptions.IsSigningKeyValid(new string('x', 31)))),
+    ("Chave JWT com 32 bytes é aceita", () => Check.Equal(true, JwtOptions.IsSigningKeyValid(new string('x', 32))))
 };
 
 var failures = 0;
