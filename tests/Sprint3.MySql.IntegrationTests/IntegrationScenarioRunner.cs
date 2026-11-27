@@ -120,6 +120,37 @@ internal static class IntegrationScenarioRunner
         await services.Professors.DeleteAsync(classProfessor.Id, cancellationToken);
         await services.Disciplines.DeleteAsync(classDiscipline.Id, cancellationToken);
         Console.WriteLine("PASS CRUD completo de turma com chaves estrangeiras MySQL.");
+
+        var professorA = await services.Professors.CreateAsync(data.Professor("scope-a"), cancellationToken);
+        var professorB = await services.Professors.CreateAsync(data.Professor("scope-b"), cancellationToken);
+        var sharedDiscipline = await services.Disciplines.CreateAsync(data.Discipline("scope-subject"), cancellationToken);
+        var classA = await services.Classes.CreateAsync(data.SchoolClass(sharedDiscipline.Id, professorA.Id, "scope-a"), cancellationToken);
+        var classB = await services.Classes.CreateAsync(data.SchoolClass(sharedDiscipline.Id, professorB.Id, "scope-b"), cancellationToken);
+        var sharedStudent = await services.Students.CreateAsync(data.Student("shared-roster"), cancellationToken);
+        var studentOnlyB = await services.Students.CreateAsync(data.Student("roster-b"), cancellationToken);
+        var enrollmentA = await services.Enrollments.CreateAsync(data.Enrollment(sharedStudent.Id, classA.Id), cancellationToken);
+        var enrollmentB = await services.Enrollments.CreateAsync(data.Enrollment(sharedStudent.Id, classB.Id), cancellationToken);
+        var enrollmentOnlyB = await services.Enrollments.CreateAsync(data.Enrollment(studentOnlyB.Id, classB.Id), cancellationToken);
+
+        var classesA = await services.Classes.GetAllAsync(professorA.Id, cancellationToken);
+        var classesB = await services.Classes.GetAllAsync(professorB.Id, cancellationToken);
+        IntegrationAssert.True(classesA.Select(item => item.Id).SequenceEqual([classA.Id]), "Professor A must see only their class.");
+        IntegrationAssert.True(classesB.Select(item => item.Id).SequenceEqual([classB.Id]), "Professor B must see only their class.");
+
+        var enrollmentsA = await services.Enrollments.GetAllAsync(schoolClassId: null, professorA.Id, cancellationToken);
+        var enrollmentsB = await services.Enrollments.GetAllAsync(schoolClassId: null, professorB.Id, cancellationToken);
+        IntegrationAssert.True(enrollmentsA.Select(item => item.Id).SequenceEqual([enrollmentA.Id]), "Professor A must see only their enrollment.");
+        var expectedEnrollmentsB = new[] { enrollmentB.Id, enrollmentOnlyB.Id }.Order();
+        IntegrationAssert.True(enrollmentsB.Select(item => item.Id).Order().SequenceEqual(expectedEnrollmentsB), "Professor B must see only their enrollments.");
+
+        var studentsA = await services.Students.GetAllAsync(professorA.Id, cancellationToken);
+        IntegrationAssert.True(studentsA.Select(item => item.Id).SequenceEqual([sharedStudent.Id]), "Professor A roster must exclude students outside their classes.");
+        IntegrationAssert.Equal<string?>(null, studentsA.Single().Email, "Professor roster must omit student email.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Students.GetAsync(studentOnlyB.Id, professorA.Id, cancellationToken),
+            StatusCodes.Status404NotFound,
+            "Professor A must not read a student outside their roster.");
+        Console.WriteLine("PASS matrículas e consultas limitadas às turmas de cada professor.");
         return 0;
     }
 }
