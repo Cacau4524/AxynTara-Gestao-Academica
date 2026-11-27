@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Http;
+using Sprint3.DTOs;
+using Sprint3.Security;
 
 internal static class IntegrationScenarioRunner
 {
@@ -206,6 +208,58 @@ internal static class IntegrationScenarioRunner
             StatusCodes.Status404NotFound,
             "Deleting a missing grade must return not found.");
         Console.WriteLine("PASS exclusão de notas e proteção da matrícula relacionada.");
+
+        const string professorPassword = "Integration-Professor-Secret-492!";
+        var accountARequest = new CreateProfessorAccountRequest
+        {
+            Email = professorA.Email.ToUpperInvariant(),
+            Password = professorPassword,
+            ProfessorId = professorA.Id
+        };
+        var accountA = await services.Auth.CreateProfessorAccountAsync(accountARequest, cancellationToken);
+        IntegrationAssert.Equal(professorA.Email, accountA.Email, "Professor account email must be normalized before persistence.");
+        IntegrationAssert.Equal(professorA.Id, accountA.ProfessorId, "Professor account must retain its professor link.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Auth.CreateProfessorAccountAsync(accountARequest, cancellationToken),
+            StatusCodes.Status409Conflict,
+            "A professor cannot receive a second account.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Auth.CreateProfessorAccountAsync(new CreateProfessorAccountRequest
+            {
+                Email = professorA.Email,
+                Password = professorPassword,
+                ProfessorId = professorB.Id
+            }, cancellationToken),
+            StatusCodes.Status409Conflict,
+            "Account email must be unique across professors.");
+        var loginA = await services.Auth.LoginAsync(new LoginRequest
+        {
+            Email = professorA.Email.ToUpperInvariant(),
+            Password = professorPassword
+        }, cancellationToken);
+        IntegrationAssert.Equal(UserRoles.Professor, loginA.Role, "Successful professor login must issue a professor token.");
+        IntegrationAssert.True(!string.IsNullOrWhiteSpace(loginA.AccessToken), "Successful professor login must issue a JWT.");
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Auth.LoginAsync(new LoginRequest { Email = professorA.Email, Password = "wrong-password-456" }, cancellationToken),
+            StatusCodes.Status401Unauthorized,
+            "Invalid professor password must be rejected.");
+
+        var accountB = await services.Auth.CreateProfessorAccountAsync(new CreateProfessorAccountRequest
+        {
+            Email = professorB.Email,
+            Password = professorPassword,
+            ProfessorId = professorB.Id
+        }, cancellationToken);
+        var loginB = await services.Auth.LoginAsync(new LoginRequest { Email = accountB.Email, Password = professorPassword }, cancellationToken);
+        IntegrationAssert.Equal(UserRoles.Professor, loginB.Role, "Second professor account must authenticate independently.");
+        var inactiveProfessorRequest = data.Professor("inactive-account-owner");
+        inactiveProfessorRequest.IsActive = false;
+        await services.Professors.UpdateAsync(professorB.Id, inactiveProfessorRequest, cancellationToken);
+        await IntegrationAssert.DomainErrorAsync(
+            () => services.Auth.LoginAsync(new LoginRequest { Email = accountB.Email, Password = professorPassword }, cancellationToken),
+            StatusCodes.Status401Unauthorized,
+            "An inactive professor must not authenticate even when the account password is valid.");
+        Console.WriteLine("PASS criação de contas, login, unicidade e bloqueio de professor inativo via MySQL.");
 
         var classesA = await services.Classes.GetAllAsync(professorA.Id, cancellationToken);
         var classesB = await services.Classes.GetAllAsync(professorB.Id, cancellationToken);
