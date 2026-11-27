@@ -313,7 +313,7 @@ public sealed class SchoolClassService(
 
 public interface IEnrollmentService
 {
-    Task<IReadOnlyList<EnrollmentResponse>> GetAllAsync(int? schoolClassId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<EnrollmentResponse>> GetAllAsync(int? schoolClassId, int? professorId, CancellationToken cancellationToken);
     Task<EnrollmentResponse> CreateAsync(SaveEnrollmentRequest request, CancellationToken cancellationToken);
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }
@@ -323,8 +323,8 @@ public sealed class EnrollmentService(
     IRepository<Student> students,
     IRepository<SchoolClass> classes) : IEnrollmentService
 {
-    public async Task<IReadOnlyList<EnrollmentResponse>> GetAllAsync(int? schoolClassId, CancellationToken cancellationToken) =>
-        (await enrollments.ListDetailedAsync(schoolClassId, cancellationToken)).Select(Map).ToArray();
+    public async Task<IReadOnlyList<EnrollmentResponse>> GetAllAsync(int? schoolClassId, int? professorId, CancellationToken cancellationToken) =>
+        (await enrollments.ListDetailedAsync(schoolClassId, cancellationToken, professorId)).Select(Map).ToArray();
 
     public async Task<EnrollmentResponse> CreateAsync(SaveEnrollmentRequest request, CancellationToken cancellationToken)
     {

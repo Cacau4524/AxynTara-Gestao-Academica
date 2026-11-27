@@ -13,7 +13,7 @@ public sealed class EnrollmentsController(IEnrollmentService enrollments) : Cont
 {
     [HttpGet]
     public Task<IReadOnlyList<EnrollmentResponse>> GetAll([FromQuery] int? schoolClassId, CancellationToken cancellationToken) =>
-        enrollments.GetAllAsync(schoolClassId, cancellationToken);
+        enrollments.GetAllAsync(schoolClassId, UserScope.ProfessorId(User), cancellationToken);
 
     [HttpPost]
     [Authorize(Roles = UserRoles.Admin)]

@@ -124,7 +124,7 @@ public sealed class SchoolClassRepository(ApplicationDbContext context) : EfRepo
 
 public interface IEnrollmentRepository : IRepository<Enrollment>
 {
-    Task<IReadOnlyList<Enrollment>> ListDetailedAsync(int? schoolClassId = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Enrollment>> ListDetailedAsync(int? schoolClassId = null, CancellationToken cancellationToken = default, int? professorId = null);
     Task<Enrollment?> GetDetailedByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<bool> ExistsAsync(int studentId, int schoolClassId, int? excludingId = null, CancellationToken cancellationToken = default);
     Task<bool> HasGradesAsync(int enrollmentId, CancellationToken cancellationToken = default);
@@ -132,7 +132,7 @@ public interface IEnrollmentRepository : IRepository<Enrollment>
 
 public sealed class EnrollmentRepository(ApplicationDbContext context) : EfRepository<Enrollment>(context), IEnrollmentRepository
 {
-    public async Task<IReadOnlyList<Enrollment>> ListDetailedAsync(int? schoolClassId = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Enrollment>> ListDetailedAsync(int? schoolClassId = null, CancellationToken cancellationToken = default, int? professorId = null)
     {
         var query = Context.Enrollments.AsNoTracking()
             .Include(enrollment => enrollment.Student)
@@ -142,6 +142,8 @@ public sealed class EnrollmentRepository(ApplicationDbContext context) : EfRepos
 
         if (schoolClassId.HasValue)
             query = query.Where(enrollment => enrollment.SchoolClassId == schoolClassId.Value);
+        if (professorId.HasValue)
+            query = query.Where(enrollment => enrollment.SchoolClass!.ProfessorId == professorId.Value);
 
         return await query.OrderBy(enrollment => enrollment.Student!.FullName).ToListAsync(cancellationToken);
     }
