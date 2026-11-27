@@ -1,0 +1,76 @@
+using Microsoft.AspNetCore.Identity;
+using Sprint3.DTOs;
+using Sprint3.Models;
+using Sprint3.Repositories;
+using Sprint3.Security;
+
+namespace Sprint3.Services;
+
+public interface IAuthService
+{
+    Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
+    Task<AccountResponse> CreateProfessorAccountAsync(CreateProfessorAccountRequest request, CancellationToken cancellationToken);
+}
+
+public sealed class AuthService(
+    IUserAccountRepository accounts,
+    IRepository<Professor> professors,
+    IPasswordHasher<UserAccount> passwordHasher,
+    IJwtTokenService tokens) : IAuthService
+{
+    public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var email = ValueNormalization.Email(request.Email);
+        var account = await accounts.GetByEmailAsync(email, cancellationToken);
+        if (account is null || !account.IsActive)
+            throw new DomainException(StatusCodes.Status401Unauthorized, "E-mail ou senha inválidos.");
+
+        var verification = passwordHasher.VerifyHashedPassword(account, account.PasswordHash, request.Password);
+        if (verification == PasswordVerificationResult.Failed)
+            throw new DomainException(StatusCodes.Status401Unauthorized, "E-mail ou senha inválidos.");
+
+        if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
+            await accounts.SaveChangesAsync(cancellationToken);
+        }
+
+        if (account.Role == UserRoles.Professor)
+        {
+            var professor = account.ProfessorId.HasValue
+                ? await professors.GetByIdAsync(account.ProfessorId.Value, cancellationToken)
+                : null;
+            if (professor is null || !professor.IsActive)
+                throw new DomainException(StatusCodes.Status401Unauthorized, "Conta de professor sem vínculo ativo.");
+        }
+
+        return tokens.CreateToken(account);
+    }
+
+    public async Task<AccountResponse> CreateProfessorAccountAsync(CreateProfessorAccountRequest request, CancellationToken cancellationToken)
+    {
+        var email = ValueNormalization.Email(request.Email);
+        if (await accounts.EmailExistsAsync(email, cancellationToken))
+            throw DomainException.Conflict("Já existe uma conta com este e-mail.");
+        if (await accounts.ProfessorHasAccountAsync(request.ProfessorId, cancellationToken))
+            throw DomainException.Conflict("O professor já possui uma conta vinculada.");
+
+        var professor = await professors.GetByIdAsync(request.ProfessorId, cancellationToken)
+            ?? throw DomainException.NotFound($"Professor {request.ProfessorId} não encontrado.");
+        if (!professor.IsActive)
+            throw DomainException.Conflict("Não é possível criar uma conta para um professor inativo.");
+
+        var account = new UserAccount
+        {
+            Email = email,
+            Role = UserRoles.Professor,
+            ProfessorId = professor.Id,
+            IsActive = true,
+            PasswordHash = string.Empty
+        };
+        account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
+        await accounts.AddAsync(account, cancellationToken);
+        await accounts.SaveChangesAsync(cancellationToken);
+        return new AccountResponse(account.Id, account.Email, account.Role, account.ProfessorId);
+    }
+}
