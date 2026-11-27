@@ -25,6 +25,15 @@ try
     }
 
     Console.WriteLine($"PASS conexão autenticada no MySQL {connection.ServerVersion}, schema {connection.Database}.");
+    var tables = await IntegrationSchemaInspector.ReadTableNamesAsync(connection);
+    var schemaState = IntegrationSchemaPolicy.Assess(tables);
+    if (schemaState == IntegrationSchemaState.Unsafe)
+    {
+        Console.Error.WriteLine($"FAIL schema contém {tables.Count} tabelas inesperadas; nenhuma migration foi executada.");
+        return 3;
+    }
+
+    Console.WriteLine($"PASS inspeção somente leitura: estado {schemaState}, {tables.Count} tabelas.");
     return 0;
 }
 catch (MySqlException exception)
