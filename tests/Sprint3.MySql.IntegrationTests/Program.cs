@@ -67,6 +67,9 @@ try
     }
 
     Console.WriteLine($"PASS migration aplicada/verificada; {migratedTables.Count} tabelas esperadas no schema de teste.");
+    await using (var session = await IntegrationSession.BeginAsync(target))
+        Console.WriteLine("PASS transação MySQL de cenário aberta; será revertida ao terminar o runner.");
+
     return 0;
 }
 catch (MySqlException exception)
