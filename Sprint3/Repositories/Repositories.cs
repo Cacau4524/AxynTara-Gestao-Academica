@@ -33,12 +33,32 @@ public class EfRepository<TEntity>(ApplicationDbContext context) : IRepository<T
 
 public interface IStudentRepository : IRepository<Student>
 {
+    Task<IReadOnlyList<Student>> ListVisibleAsync(int? professorId, CancellationToken cancellationToken = default);
+    Task<Student?> GetVisibleByIdAsync(int id, int? professorId, CancellationToken cancellationToken = default);
     Task<bool> HasIdentityConflictAsync(string email, string cpf, string enrollmentNumber, int? excludingId = null, CancellationToken cancellationToken = default);
     Task<bool> HasEnrollmentsAsync(int studentId, CancellationToken cancellationToken = default);
 }
 
 public sealed class StudentRepository(ApplicationDbContext context) : EfRepository<Student>(context), IStudentRepository
 {
+    public async Task<IReadOnlyList<Student>> ListVisibleAsync(int? professorId, CancellationToken cancellationToken = default)
+    {
+        var query = Context.Students.AsNoTracking().AsQueryable();
+        if (professorId.HasValue)
+            query = query.Where(student => student.Enrollments.Any(enrollment => enrollment.SchoolClass!.ProfessorId == professorId.Value));
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
+    public Task<Student?> GetVisibleByIdAsync(int id, int? professorId, CancellationToken cancellationToken = default)
+    {
+        var query = Context.Students.AsNoTracking().AsQueryable();
+        if (professorId.HasValue)
+            query = query.Where(student => student.Enrollments.Any(enrollment => enrollment.SchoolClass!.ProfessorId == professorId.Value));
+
+        return query.FirstOrDefaultAsync(student => student.Id == id, cancellationToken);
+    }
+
     public async Task<bool> HasIdentityConflictAsync(string email, string cpf, string enrollmentNumber, int? excludingId = null, CancellationToken cancellationToken = default) =>
         await Context.People.AnyAsync(person => person.Id != excludingId && (person.Email == email || person.Cpf == cpf), cancellationToken)
         || await Context.Students.AnyAsync(student => student.Id != excludingId && student.EnrollmentNumber == enrollmentNumber, cancellationToken);

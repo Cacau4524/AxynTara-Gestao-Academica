@@ -130,7 +130,8 @@ async function renderResourcePage(key) {
 
 function renderTable(key, rows, compact = false) {
   const config = pages[key];
-  const headers = config.columns.map(([title]) => `<th scope="col">${title}</th>`).join('');
+  const columns = config.columns.filter(([title]) => !(key === 'students' && title === 'E-mail' && !isAdmin()));
+  const headers = columns.map(([title]) => `<th scope="col">${title}</th>`).join('');
   const canWrite = key === 'grades' ? canManageGrades() : isAdmin() && !config.noEdit;
   const hasActions = key === 'students' || (key === 'enrollments' && isAdmin()) || canWrite;
   const actionHeader = hasActions ? '<th scope="col"><span class="visually-hidden">Ações</span></th>' : '';
@@ -141,7 +142,7 @@ function renderTable(key, rows, compact = false) {
     if (canWrite && key === 'grades') actions += `<button class="row-action" type="button" data-edit="${key}" data-id="${row.id}">Editar</button><button class="row-action danger" type="button" data-delete="${key}" data-id="${row.id}">Excluir</button>`;
     else if (canWrite && !config.noEdit) actions += `<button class="row-action" type="button" data-edit="${key}" data-id="${row.id}">Editar</button><button class="row-action danger" type="button" data-delete="${key}" data-id="${row.id}">Excluir</button>`;
     if (key === 'enrollments' && isAdmin()) actions += `<button class="row-action danger" type="button" data-delete="${key}" data-id="${row.id}">Cancelar matrícula</button>`;
-    return `<tr>${config.columns.map(([, render]) => `<td>${render(row)}</td>`).join('')}${hasActions ? `<td><div class="row-actions">${actions}</div></td>` : ''}</tr>`;
+    return `<tr>${columns.map(([, render]) => `<td>${render(row)}</td>`).join('')}${hasActions ? `<td><div class="row-actions">${actions}</div></td>` : ''}</tr>`;
   }).join('');
   return `<div class="table-scroll"><table class="data-table${compact ? ' compact-table' : ''}"><thead><tr>${headers}${actionHeader}</tr></thead><tbody>${body}</tbody></table></div>`;
 }

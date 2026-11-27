@@ -7,8 +7,8 @@ namespace Sprint3.Services;
 
 public interface IStudentService
 {
-    Task<IReadOnlyList<StudentResponse>> GetAllAsync(CancellationToken cancellationToken);
-    Task<StudentResponse> GetAsync(int id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StudentResponse>> GetAllAsync(int? professorId, CancellationToken cancellationToken);
+    Task<StudentResponse> GetAsync(int id, int? professorId, CancellationToken cancellationToken);
     Task<StudentResponse> CreateAsync(SaveStudentRequest request, CancellationToken cancellationToken);
     Task<StudentResponse> UpdateAsync(int id, SaveStudentRequest request, CancellationToken cancellationToken);
     Task DeleteAsync(int id, CancellationToken cancellationToken);
@@ -16,11 +16,15 @@ public interface IStudentService
 
 public sealed class StudentService(IStudentRepository students) : IStudentService
 {
-    public async Task<IReadOnlyList<StudentResponse>> GetAllAsync(CancellationToken cancellationToken) =>
-        (await students.ListAsync(cancellationToken)).OrderBy(student => student.FullName).Select(Map).ToArray();
+    public async Task<IReadOnlyList<StudentResponse>> GetAllAsync(int? professorId, CancellationToken cancellationToken) =>
+        (await students.ListVisibleAsync(professorId, cancellationToken))
+            .OrderBy(student => student.FullName)
+            .Select(student => Map(student, professorId is null))
+            .ToArray();
 
-    public async Task<StudentResponse> GetAsync(int id, CancellationToken cancellationToken) =>
-        Map(await FindAsync(id, cancellationToken));
+    public async Task<StudentResponse> GetAsync(int id, int? professorId, CancellationToken cancellationToken) =>
+        Map(await students.GetVisibleByIdAsync(id, professorId, cancellationToken)
+            ?? throw DomainException.NotFound($"Aluno {id} não encontrado."), professorId is null);
 
     public async Task<StudentResponse> CreateAsync(SaveStudentRequest request, CancellationToken cancellationToken)
     {
@@ -73,8 +77,8 @@ public sealed class StudentService(IStudentRepository students) : IStudentServic
             throw DomainException.Conflict("E-mail, CPF ou matrícula já cadastrado.");
     }
 
-    private static StudentResponse Map(Student student) => new(
-        student.Id, student.FullName, student.Email,
+    private static StudentResponse Map(Student student, bool includeEmail = true) => new(
+        student.Id, student.FullName, includeEmail ? student.Email : null,
         student.EnrollmentNumber, student.IsActive, student.CreatedAtUtc);
 }
 
