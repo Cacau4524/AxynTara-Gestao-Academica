@@ -27,7 +27,28 @@ internal static class IntegrationTargetTests
             }
         }
 
-        Console.WriteLine($"{checks.Length - failures}/{checks.Length} target-safety checks passed.");
+        var schemaChecks = new (string Name, string[] Tables, IntegrationSchemaState Expected)[]
+        {
+            ("allows migrations on an empty schema", [], IntegrationSchemaState.Fresh),
+            ("recognizes the complete project schema", ["people", "disciplines", "school_classes", "enrollments", "grades", "user_accounts", "__EFMigrationsHistory"], IntegrationSchemaState.ExistingProjectSchema),
+            ("rejects a schema with an unrelated table", ["people", "disciplines", "school_classes", "enrollments", "grades", "user_accounts", "__EFMigrationsHistory", "customer_data"], IntegrationSchemaState.Unsafe),
+            ("rejects a partially created schema", ["people", "grades"], IntegrationSchemaState.Unsafe),
+            ("rejects case-insensitive duplicate table names", ["people", "PEOPLE"], IntegrationSchemaState.Unsafe)
+        };
+
+        foreach (var check in schemaChecks)
+        {
+            var actual = IntegrationSchemaPolicy.Assess(check.Tables);
+            if (actual == check.Expected)
+                Console.WriteLine($"PASS {check.Name}");
+            else
+            {
+                failures++;
+                Console.Error.WriteLine($"FAIL {check.Name}: expected {check.Expected}, got {actual}");
+            }
+        }
+
+        Console.WriteLine($"{checks.Length + schemaChecks.Length - failures}/{checks.Length + schemaChecks.Length} target-safety checks passed.");
         return failures == 0 ? 0 : 1;
     }
 
