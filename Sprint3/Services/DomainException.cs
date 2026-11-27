@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 namespace Sprint3.Services;
 
 public sealed class DomainException(int statusCode, string message) : Exception(message)
