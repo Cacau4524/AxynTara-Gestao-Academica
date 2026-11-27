@@ -218,8 +218,8 @@ public sealed class DisciplineService(IDisciplineRepository disciplines) : IDisc
 
 public interface ISchoolClassService
 {
-    Task<IReadOnlyList<SchoolClassResponse>> GetAllAsync(CancellationToken cancellationToken);
-    Task<SchoolClassResponse> GetAsync(int id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SchoolClassResponse>> GetAllAsync(int? professorId, CancellationToken cancellationToken);
+    Task<SchoolClassResponse> GetAsync(int id, int? professorId, CancellationToken cancellationToken);
     Task<SchoolClassResponse> CreateAsync(SaveSchoolClassRequest request, CancellationToken cancellationToken);
     Task<SchoolClassResponse> UpdateAsync(int id, SaveSchoolClassRequest request, CancellationToken cancellationToken);
     Task DeleteAsync(int id, CancellationToken cancellationToken);
@@ -230,11 +230,12 @@ public sealed class SchoolClassService(
     IRepository<Discipline> disciplines,
     IRepository<Professor> professors) : ISchoolClassService
 {
-    public async Task<IReadOnlyList<SchoolClassResponse>> GetAllAsync(CancellationToken cancellationToken) =>
-        (await classes.ListDetailedAsync(cancellationToken)).Select(Map).ToArray();
+    public async Task<IReadOnlyList<SchoolClassResponse>> GetAllAsync(int? professorId, CancellationToken cancellationToken) =>
+        (await classes.ListDetailedAsync(cancellationToken, professorId)).Select(Map).ToArray();
 
-    public async Task<SchoolClassResponse> GetAsync(int id, CancellationToken cancellationToken) =>
-        Map(await FindAsync(id, cancellationToken));
+    public async Task<SchoolClassResponse> GetAsync(int id, int? professorId, CancellationToken cancellationToken) =>
+        Map(await classes.GetDetailedByIdAsync(id, cancellationToken, professorId)
+            ?? throw DomainException.NotFound($"Turma {id} não encontrada."));
 
     public async Task<SchoolClassResponse> CreateAsync(SaveSchoolClassRequest request, CancellationToken cancellationToken)
     {
