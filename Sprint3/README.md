@@ -70,9 +70,34 @@ CPF, e-mail, matrícula, código de disciplina e vínculos recebem validação. 
 
 <pre><code>dotnet run --project .\tests\Sprint3.Tests\Sprint3.Tests.csproj</code></pre>
 
-Testes de integração MySQL usam uma base descartável separada. Configure `ConnectionStrings__IntegrationTest` apontando para o schema vazio `academic_management_integration` antes de executar `dotnet run --project .\tests\Sprint3.MySql.IntegrationTests\Sprint3.MySql.IntegrationTests.csproj`. O verificador recusa qualquer outro schema.
+### Integração com MySQL
 
-O resultado da revisão de segurança e das verificações, incluindo os limites de integração com MySQL, está em [docs/revisao-e-verificacao.md](docs/revisao-e-verificacao.md).
+Os testes de integração usam uma base exclusiva, separada da base da aplicação. No MySQL Workbench, crie o schema e um usuário de teste com acesso somente a ele:
+
+<pre><code>CREATE DATABASE academic_management_integration
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'academic_integration'@'127.0.0.1' IDENTIFIED BY 'ESCOLHA_UMA_SENHA_FORTE';
+GRANT ALL PRIVILEGES ON academic_management_integration.*
+  TO 'academic_integration'@'127.0.0.1';</code></pre>
+
+No Windows, abra **Variáveis de Ambiente** nas configurações avançadas do sistema e adicione, nas variáveis do usuário:
+
+- Nome: `ConnectionStrings__IntegrationTest`
+- Valor: `Server=127.0.0.1;Port=3306;Database=academic_management_integration;User ID=academic_integration;Password=SUA_SENHA;`
+
+Feche e reabra o terminal para carregar a variável. Também é possível defini-la apenas no terminal atual do PowerShell com `$env:ConnectionStrings__IntegrationTest = "Server=127.0.0.1;Port=3306;Database=academic_management_integration;User ID=academic_integration;Password=SUA_SENHA;"`. Não inclua a senha em arquivos versionados nem a compartilhe no chat.
+
+Na raiz do repositório, execute:
+
+<pre><code>dotnet run --project .\tests\Sprint3.MySql.IntegrationTests\Sprint3.MySql.IntegrationTests.csproj</code></pre>
+
+O executor aceita apenas o schema exato `academic_management_integration`, em loopback e com o usuário `academic_integration`. Antes de migrar, verifica se o banco está vazio ou corresponde ao schema do projeto e recusa tabelas ou registros inesperados. As migrations criam o schema; os cenários de CRUD rodam em uma transação revertida ao final. Não use o banco de produção ou o schema da aplicação.
+
+Para executar somente as verificações das regras de segurança do destino, sem conectar ao banco, use:
+
+<pre><code>dotnet run --project .\tests\Sprint3.MySql.IntegrationTests\Sprint3.MySql.IntegrationTests.csproj -- --self-test</code></pre>
+
+Essas verificações locais não substituem a execução contra MySQL real. O resultado da revisão de segurança e das verificações, incluindo os limites de integração com MySQL, está em [docs/revisao-e-verificacao.md](docs/revisao-e-verificacao.md).
 
 ## Organização
 
