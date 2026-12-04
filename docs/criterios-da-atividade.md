@@ -1,46 +1,40 @@
 # Critérios da missão AXYNTARA
 
-Avaliação do arquivo `Gestão Acadêmica Inovadora.zip`, que contém uma interface
-React/Vite de demonstração. Os estados abaixo descrevem o que está neste pacote;
-eles não presumem que uma API separada esteja conectada.
+Esta revisão considera o repositório unificado com o React/Vite, a API ASP.NET
+Core e o histórico anterior do projeto acadêmico. “Atende” identifica código ou
+documento presente; não significa que o critério foi executado em produção.
 
-## Implementado ou verificado
+## Implementado no repositório
 
 | Critério | Estado | Evidência |
 | --- | --- | --- |
 | Identidade AxynTara | Atende | Nome, logo fornecido, favicon e paleta azul/ciano/violeta. |
-| Interface acadêmica | Parcial | Dashboard, navegação, indicadores e tabelas de demonstração. |
-| Responsividade | Parcial | Breakpoints no CSS; prévia conferida em desktop e largura reduzida. Falta validar aparelho/tela móvel real. |
-| Compilação da interface | Atende | `pnpm build` e `pnpm exec tsc --noEmit` concluíram sem erros. |
-| Instruções básicas | Parcial | README explica requisitos e como instalar/executar a interface. |
+| Interface React integrada | Atende | Login JWT; painéis usam rotas `/api` para consultar e manter dados. |
+| API ASP.NET Core em camadas | Atende | Controllers, DTOs, Services, Repositories, Models e Data em `backend/Sprint3`. |
+| Banco MySQL, EF Core e migrations | Atende | `ApplicationDbContext`, migrations e scripts em `backend/database`. |
+| CRUD de alunos, professores, disciplinas, turmas e notas | Atende | Rotas GET/POST/PUT/DELETE no backend e operações de interface. |
+| Matrículas | Parcial | API e interface suportam listar, matricular e cancelar; atualização de vínculo não existe na API. |
+| Validação, regras de domínio e status HTTP | Atende no código | DTOs, regras de serviço e middleware centralizado existentes. |
+| JWT e autorização por perfil | Atende no código | API aplica autorização por administrador/docente e escopo de turmas. |
+| Swagger | Atende no código | Configurado em desenvolvimento em `/swagger`. |
+| Dashboard | Atende no código | Indicadores, matrículas e notas derivam de endpoints autenticados; escopo respeita o perfil. |
+| TypeScript da interface | Verificado | `pnpm exec tsc --noEmit` passou após a integração da interface. |
+| Histórico Git | Atende parcialmente | Repositório local `main` reúne o histórico anterior da API e commits reais do front-end. |
 
-## Critérios pendentes neste pacote
+## Pendências e limites
 
-| Critério | Estado | Evidência / trabalho necessário |
+| Critério | Estado | O que falta |
 | --- | --- | --- |
-| ASP.NET Core Web API | Não incluído | Este ZIP contém React/Vite, sem projeto .NET. |
-| Arquitetura em camadas; Controllers, Models, DTOs, Services e Repositories | Não incluído | Não há backend no pacote. |
-| Banco relacional, entidades e relacionamentos | Não incluído | A interface usa dados de demonstração. |
-| Entity Framework Core e migrations | Não incluído | Não há EF Core nem migrations. |
-| CRUD completo com GET, POST, PUT e DELETE | Não atende | Cadastro de aluno é apenas local; não há chamadas HTTP nem edição/exclusão. |
-| Validações personalizadas, regras de negócio e integridade | Não comprovado | Sem API integrada para aplicar essas regras. |
-| Tratamento centralizado de erros e status HTTP | Não incluído | Sem camada HTTP/backend. |
-| Autenticação JWT, autorização por perfil e proteção de endpoints | Não incluído | Sem login ou autenticação conectada. |
-| Swagger | Não incluído | Sem API neste pacote. |
-| Postman e testes completos | Não incluído | Não há coleção Postman nem suíte de testes; somente compilação e checagem TypeScript foram verificadas. |
-| Integração do formulário e tabelas à API | Não atende | Dados são estáticos/de demonstração; inclusão de aluno persiste apenas no `localStorage`. |
-| Atualização e exclusão pela interface | Não atende | Esses fluxos não estão implementados. |
-| Bootstrap | Não atende | Estilização usa Tailwind CSS e CSS próprio. |
-| Documentação de arquitetura, banco, variáveis, API e testes | Parcial | README e este checklist cobrem apenas a interface e o estado atual. |
-| Script SQL ou migrations | Não incluído | Não há banco neste pacote. |
-| Repositório GitHub e histórico de 200 commits reais | Não verificável | O ZIP não contém `.git` nem remoto. Nenhum commit foi criado nesta entrega. A missão exige mudanças legítimas; não se deve simular o histórico. |
-| Evidências de funcionamento para entrega | Pendente | A prévia foi conferida localmente, mas não foram incluídos screenshots/vídeo como evidência. |
+| Bootstrap | Não atende | Interface usa Tailwind CSS e CSS próprio. |
+| Testes automatizados | Presentes, execução pendente | Há projetos de teste no backend; eles não foram executados nesta etapa. |
+| Postman | Presente, execução pendente | Coleção e ambiente local sem credenciais em `backend/postman`; não foram executados contra a API. |
+| Testes reais com MySQL | Pendente de ambiente | Exigem MySQL local e schema exclusivo descritos em `backend/README.md`. |
+| Build integrado da interface e API | Pendente de verificação | Executar `pnpm build` e `dotnet build` após as alterações recentes. |
+| Interface em dispositivo móvel real | Pendente | Há breakpoints e prévia em larguras diferentes; falta validar aparelho físico. |
+| Evidências de entrega | Pendente | Capturar screenshots/vídeo após executar a versão integrada com banco. |
+| GitHub | Não configurado | Repositório é local; não há remoto GitHub. |
+| 200 commits | Ainda não atingido | Meta permanece; commits só devem registrar mudanças funcionais e coerentes. |
 
-## Escopo desta entrega
-
-Esta alteração rebatiza e aplica a identidade visual AxynTara à interface
-existente. Não afirma que os critérios de backend ou integração estão atendidos.
-Para completar a missão, falta integrar a interface a uma API, banco e autenticação
-funcionais, implementar os fluxos e testes ausentes, documentar a solução completa
-e trabalhar no repositório Git real. O número de commits deve acompanhar alterações
-reais e coerentes, sem commits vazios ou fragmentação artificial.
+Não foram declarados testes aprovados sem execução, nem commits artificiais. As
+instruções para executar o conjunto estão no [README](../README.md), e o desenho
+das camadas e relações está em [arquitetura](./arquitetura.md).
