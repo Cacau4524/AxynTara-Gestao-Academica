@@ -16,19 +16,21 @@ import {
   LayoutDashboard,
   Layers3,
   Menu,
+  Pencil,
   Plus,
   Search,
   Settings2,
   UserRound,
   UsersRound,
   X,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import Dashboard, { ActivityList, ScheduleList } from "./Dashboard";
 import LoginPage from "./auth/LoginPage";
 import { useAuth } from "./auth/AuthProvider";
 import { ApiError } from "./api/client";
-import { createStudent, getStudents } from "./api/students";
+import { createStudent, getStudents, updateStudent } from "./api/students";
 import { getClasses, getDisciplines, getProfessors } from "./api/catalog";
 import type { Discipline, Professor, SaveStudentRequest, SchoolClass, Student } from "./api/contracts";
 import {
@@ -102,7 +104,8 @@ const recordLabels: Record<RecordPage, { first: string; code: string; info: stri
 };
 
 type Dialog =
-  | { kind: "student" | "search" | "notifications" | "settings" | "help" | "profile" }
+  | { kind: "student"; student?: Student }
+  | { kind: "search" | "notifications" | "settings" | "help" | "profile" }
   | { kind: "record"; page: RecordPage; record: AcademicRecord }
   | { kind: "event"; event: CampusEvent };
 
@@ -185,10 +188,12 @@ function StudentForm({
   close,
   students,
   onSave,
+  student,
 }: {
   close: () => void;
   students: AcademicRecord[];
   onSave: (student: SaveStudentRequest) => Promise<void>;
+  student?: Student;
 }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -204,7 +209,7 @@ function StudentForm({
       setError("Informe um nome e uma matrícula válidos.");
       return;
     }
-    if (students.some((student) => normalize(student.code) === normalize(code))) {
+    if (students.some((item) => item.id !== String(student?.id) && normalize(item.code) === normalize(code))) {
       setError("Já existe um aluno com essa matrícula.");
       return;
     }
@@ -230,6 +235,7 @@ function StudentForm({
         Nome completo
         <input
           name="name"
+          defaultValue={student?.fullName ?? ""}
           required
           minLength={2}
           maxLength={160}
@@ -240,17 +246,17 @@ function StudentForm({
       <div className="form-row">
         <label>
           E-mail
-          <input name="email" type="email" required maxLength={254} placeholder="ana@example.com" />
+          <input name="email" type="email" required maxLength={254} defaultValue={student?.email ?? ""} placeholder="ana@example.com" />
         </label>
         <label>
-          CPF
+          {student ? "CPF para confirmar atualização" : "CPF"}
           <input name="cpf" required minLength={11} maxLength={14} inputMode="numeric" placeholder="000.000.000-00" />
         </label>
       </div>
       <div className="form-row">
         <label>
           Matrícula
-          <input name="code" required minLength={2} maxLength={32} placeholder="2026-0150" />
+          <input name="code" required minLength={2} maxLength={32} defaultValue={student?.enrollmentNumber ?? ""} placeholder="2026-0150" />
         </label>
         <p className="form-hint">A matrícula em turma é gerenciada na seção de matrículas.</p>
       </div>
@@ -264,7 +270,8 @@ function StudentForm({
           Cancelar
         </button>
         <button type="submit" className="primary-button" disabled={saving}>
-          <Plus size={17} /> {saving ? "Salvando…" : "Cadastrar aluno"}
+          {student ? <Pencil size={16} /> : <Plus size={17} />}
+          {saving ? "Salvando…" : student ? "Salvar alterações" : "Cadastrar aluno"}
         </button>
       </div>
     </form>
@@ -275,12 +282,16 @@ function RecordTable({
   page,
   items,
   onRecord,
+  onEdit,
+  onDelete,
   loading = false,
   error = "",
 }: {
   page: RecordPage;
   items: AcademicRecord[];
   onRecord: (record: AcademicRecord) => void;
+  onEdit?: (record: AcademicRecord) => void;
+  onDelete?: (record: AcademicRecord) => void;
   loading?: boolean;
   error?: string;
 }) {
@@ -338,17 +349,17 @@ function RecordTable({
                     </div>
                   </td>
                   <td>
-                    <span className="record-code">{item.code}</span>
+                      <span className="record-code">{item.code}</span>
                   </td>
                   <td>{item.information}</td>
                   <td>
-                    <button
-                      className="icon-button"
-                      onClick={() => onRecord(item)}
-                      aria-label={`Ver detalhes de ${item.name}`}
-                    >
-                      <ArrowUpRight size={17} />
-                    </button>
+                    <div className="record-actions">
+                      <button className="icon-button" onClick={() => onRecord(item)} aria-label={`Ver detalhes de ${item.name}`}>
+                        <ArrowUpRight size={17} />
+                      </button>
+                      {onEdit && <button className="icon-button" onClick={() => onEdit(item)} aria-label={`Editar ${item.name}`}><Pencil size={16} /></button>}
+                      {onDelete && <button className="icon-button danger-button" onClick={() => onDelete(item)} aria-label={`Excluir ${item.name}`}><Trash2 size={16} /></button>}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -557,12 +568,12 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
-  async function saveStudent(student: SaveStudentRequest) {
-    const created = await createStudent(student);
-    setApiStudents((current) => [created, ...current]);
+  async function saveStudent(student: SaveStudentRequest, id?: number) {
+    const saved = id ? await updateStudent(id, student) : await createStudent(student);
+    setApiStudents((current) => id ? current.map((item) => item.id === id ? saved : item) : [saved, ...current]);
     setDialog(null);
     setUnread(true);
-    setNotice("Aluno cadastrado com sucesso.");
+    setNotice(id ? "Aluno atualizado com sucesso." : "Aluno cadastrado com sucesso.");
   }
 
   useEffect(() => {
@@ -597,13 +608,13 @@ export default function App() {
       case "student":
         return (
           <Modal
-            key="student"
-            title="Novo aluno"
-            description="O cadastro será validado e salvo no banco acadêmico."
+            key={`student-${dialog.student?.id ?? "new"}`}
+            title={dialog.student ? "Editar aluno" : "Novo aluno"}
+            description={dialog.student ? "Atualize os dados do cadastro acadêmico." : "O cadastro será validado e salvo no banco acadêmico."}
             icon={UsersRound}
             close={close}
           >
-            <StudentForm close={close} students={allRecords.students} onSave={saveStudent} />
+            <StudentForm close={close} students={allRecords.students} student={dialog.student} onSave={(value) => saveStudent(value, dialog.student?.id)} />
           </Modal>
         );
       case "search": {
@@ -973,6 +984,10 @@ export default function App() {
               page={tablePage}
               items={allRecords[tablePage]}
               onRecord={(record) => setDialog({ kind: "record", page: tablePage, record })}
+              onEdit={tablePage === "students" && session.role === "Admin" ? (record) => {
+                const student = apiStudents.find((item) => String(item.id) === record.id);
+                if (student) setDialog({ kind: "student", student });
+              } : undefined}
               loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" ? disciplinesLoading : tablePage === "classes" && classesLoading}
               error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : ""}
             />

@@ -1129,7 +1129,17 @@
   background: #152638;
 }
 .records td:last-child {
-  width: 65px;
+  width: 150px;
+}
+.record-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.danger-button:hover {
+  background: rgb(255 128 128 / 12%);
+  color: #ffaaa1;
 }
 .record-cell {
   display: flex;
