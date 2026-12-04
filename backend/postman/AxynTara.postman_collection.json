@@ -1,0 +1,108 @@
+{
+  "info": {
+    "name": "AxynTara — Gestão Acadêmica",
+    "description": "Coleção para explorar os endpoints da API local. Configure as variáveis e use o login para preencher jwtToken. Utilize somente dados fictícios de um banco de desenvolvimento.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{jwtToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5168" },
+    { "key": "jwtToken", "value": "" },
+    { "key": "adminEmail", "value": "admin@instituicao.local" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "studentId", "value": "1" },
+    { "key": "professorId", "value": "1" },
+    { "key": "disciplineId", "value": "1" },
+    { "key": "classId", "value": "1" },
+    { "key": "enrollmentId", "value": "1" },
+    { "key": "gradeId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Login administrativo",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) {", "  const result = pm.response.json();", "  pm.collectionVariables.set('jwtToken', result.accessToken);", "}"] }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        { "name": "Resumo por perfil", "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard/summary" } }
+      ]
+    },
+    {
+      "name": "Alunos",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "url": "{{baseUrl}}/api/students" } },
+        { "name": "Consultar", "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}" } },
+        { "name": "Consultar média", "request": { "method": "GET", "url": "{{baseUrl}}/api/students/{{studentId}}/average" } },
+        { "name": "Cadastrar", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Aluno de demonstração\",\n  \"email\": \"aluno.teste@exemplo.invalid\",\n  \"cpf\": \"{{studentCpf}}\",\n  \"enrollmentNumber\": \"{{studentEnrollment}}\",\n  \"isActive\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/students" } },
+        { "name": "Atualizar", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Aluno de demonstração atualizado\",\n  \"email\": \"aluno.teste@exemplo.invalid\",\n  \"cpf\": \"{{studentCpf}}\",\n  \"enrollmentNumber\": \"{{studentEnrollment}}\",\n  \"isActive\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/students/{{studentId}}" } },
+        { "name": "Excluir", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/students/{{studentId}}" } }
+      ]
+    },
+    {
+      "name": "Professores",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "url": "{{baseUrl}}/api/professors" } },
+        { "name": "Consultar", "request": { "method": "GET", "url": "{{baseUrl}}/api/professors/{{professorId}}" } },
+        { "name": "Cadastrar", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Professor de demonstração\",\n  \"email\": \"docente.teste@exemplo.invalid\",\n  \"cpf\": \"{{professorCpf}}\",\n  \"staffNumber\": \"{{staffNumber}}\",\n  \"isActive\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/professors" } },
+        { "name": "Atualizar", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Professor de demonstração atualizado\",\n  \"email\": \"docente.teste@exemplo.invalid\",\n  \"cpf\": \"{{professorCpf}}\",\n  \"staffNumber\": \"{{staffNumber}}\",\n  \"isActive\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/professors/{{professorId}}" } },
+        { "name": "Excluir", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/professors/{{professorId}}" } }
+      ]
+    },
+    {
+      "name": "Disciplinas",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "url": "{{baseUrl}}/api/disciplines" } },
+        { "name": "Consultar", "request": { "method": "GET", "url": "{{baseUrl}}/api/disciplines/{{disciplineId}}" } },
+        { "name": "Cadastrar", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Disciplina de demonstração\",\n  \"code\": \"{{disciplineCode}}\",\n  \"description\": \"Registro fictício para validação manual\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/disciplines" } },
+        { "name": "Atualizar", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Disciplina de demonstração atualizada\",\n  \"code\": \"{{disciplineCode}}\",\n  \"description\": \"Registro fictício atualizado\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/disciplines/{{disciplineId}}" } },
+        { "name": "Excluir", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/disciplines/{{disciplineId}}" } }
+      ]
+    },
+    {
+      "name": "Turmas",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "url": "{{baseUrl}}/api/classes" } },
+        { "name": "Consultar", "request": { "method": "GET", "url": "{{baseUrl}}/api/classes/{{classId}}" } },
+        { "name": "Cadastrar", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Turma de demonstração\",\n  \"academicYear\": 2026,\n  \"disciplineId\": {{disciplineId}},\n  \"professorId\": {{professorId}},\n  \"isActive\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/classes" } },
+        { "name": "Atualizar", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Turma de demonstração atualizada\",\n  \"academicYear\": 2026,\n  \"disciplineId\": {{disciplineId}},\n  \"professorId\": {{professorId}},\n  \"isActive\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/classes/{{classId}}" } },
+        { "name": "Excluir", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/classes/{{classId}}" } }
+      ]
+    },
+    {
+      "name": "Matrículas",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "url": "{{baseUrl}}/api/enrollments" } },
+        { "name": "Matricular aluno", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"studentId\": {{studentId}},\n  \"schoolClassId\": {{classId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/enrollments" } },
+        { "name": "Cancelar matrícula", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/enrollments/{{enrollmentId}}" } }
+      ]
+    },
+    {
+      "name": "Notas",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "url": "{{baseUrl}}/api/grades" } },
+        { "name": "Registrar", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"enrollmentId\": {{enrollmentId}},\n  \"assessmentName\": \"Avaliação de demonstração\",\n  \"value\": 8.5\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/grades" } },
+        { "name": "Atualizar", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"enrollmentId\": {{enrollmentId}},\n  \"assessmentName\": \"Avaliação de demonstração\",\n  \"value\": 9\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/grades/{{gradeId}}" } },
+        { "name": "Excluir", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/grades/{{gradeId}}" } }
+      ]
+    }
+  ]
+}
