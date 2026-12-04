@@ -528,6 +528,7 @@ export default function App() {
   const [gradesLoading, setGradesLoading] = useState(false);
   const [gradesError, setGradesError] = useState("");
   const [reloadVersion, setReloadVersion] = useState(0);
+  const sessionIdentity = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
 
   const allRecords = {
@@ -570,6 +571,24 @@ export default function App() {
     })),
   };
   const latest: Activity[] = activities;
+
+  useEffect(() => {
+    const identity = session ? `${session.email}:${session.role}` : null;
+    if (sessionIdentity.current === identity) return;
+    sessionIdentity.current = identity;
+    setApiStudents([]);
+    setApiProfessors([]);
+    setApiDisciplines([]);
+    setApiClasses([]);
+    setApiEnrollments([]);
+    setApiGrades([]);
+    setStudentsError("");
+    setProfessorsError("");
+    setDisciplinesError("");
+    setClassesError("");
+    setEnrollmentsError("");
+    setGradesError("");
+  }, [session?.email, session?.role]);
 
   useEffect(() => {
     if (!session) return;
