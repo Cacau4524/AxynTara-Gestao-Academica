@@ -1173,6 +1173,16 @@
   color: var(--muted);
   font-size: 12px;
 }
+.export-button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.export-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
 .table-scroll {
   overflow-x: auto;
 }
