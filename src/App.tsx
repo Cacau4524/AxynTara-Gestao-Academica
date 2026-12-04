@@ -419,7 +419,7 @@ function GlobalSearch({ results }: { results: SearchResult[] }) {
 }
 
 export default function App() {
-  const { session, signIn } = useAuth();
+  const { session, signIn, signOut } = useAuth();
   const [page, setPage] = useState<Page>("overview");
   const [term, setTerm] = useState<Term>(currentTerm);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -572,8 +572,11 @@ export default function App() {
               <Building2 size={18} />
               <div>
                 <strong>Campus Central</strong>
-                <p>Os registros exibidos neste ambiente são ilustrativos.</p>
+                <p>Acesso ativo com as permissões do seu perfil.</p>
               </div>
+            </div>
+            <div className="dialog-actions">
+              <button className="secondary-button" onClick={signOut}>Sair da conta</button>
             </div>
           </Modal>
         );
@@ -809,7 +812,7 @@ export default function App() {
               onClick={() => setDialog({ kind: "profile" })}
               aria-label={`Perfil de ${session.email}`}
             >
-              <span className="profile-avatar">AM</span>
+              <span className="profile-avatar">{initials(session.email.split("@")[0])}</span>
               <span className="profile-copy">
                 <strong>{session.email}</strong>
                 <small>{session.role === "Admin" ? "Administrador" : "Professor"}</small>
