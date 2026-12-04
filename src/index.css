@@ -268,6 +268,14 @@
   background: #6fded7;
   box-shadow: 0 0 0 3px rgb(111 222 215 / 11%);
 }
+.api-status[data-state="offline"] .demo-dot {
+  background: #ff9c81;
+  box-shadow: 0 0 0 3px rgb(255 156 129 / 12%);
+}
+.api-status[data-state="checking"] .demo-dot {
+  background: #f6b27d;
+  box-shadow: 0 0 0 3px rgb(246 178 125 / 12%);
+}
 
 .demo-panel strong {
   display: block;

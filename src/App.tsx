@@ -51,6 +51,7 @@ import type { Discipline, Professor, SaveDisciplineRequest, SaveProfessorRequest
 import { createEnrollment, createGrade, deleteEnrollment, deleteGrade, getEnrollments, getGrades, updateGrade } from "./api/academic";
 import type { Enrollment, Grade, SaveEnrollmentRequest, SaveGradeRequest } from "./api/contracts";
 import { getDashboardSummary } from "./api/dashboard";
+import { checkApiHealth } from "./api/health";
 import type { DashboardSummary } from "./api/contracts";
 import StudentDetails from "./students/StudentDetails";
 import CatalogEditor, { type CatalogPage, type CatalogPayload, type CatalogRecord } from "./catalog/CatalogEditor";
@@ -527,6 +528,7 @@ export default function App() {
   const [gradesError, setGradesError] = useState("");
   const [dashboardSummary, setDashboardSummary] = useState<DashboardSummary | null>(null);
   const [dashboardError, setDashboardError] = useState("");
+  const [apiHealth, setApiHealth] = useState<"checking" | "online" | "offline">("checking");
   const [reloadVersion, setReloadVersion] = useState(0);
   const sessionIdentity = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -584,6 +586,25 @@ export default function App() {
       detail: `Nota ${item.value.toLocaleString("pt-BR")} em ${item.disciplineName}`, tone: "blue" as const,
     })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12).map(({ at, ...item }) => ({ ...item, time: relativeTime(at) }));
+
+  useEffect(() => {
+    let current = true;
+    let timer = 0;
+    const poll = async () => {
+      try {
+        const healthy = await checkApiHealth();
+        if (current) setApiHealth(healthy ? "online" : "offline");
+      } catch {
+        if (current) setApiHealth("offline");
+      }
+      if (current) timer = window.setTimeout(poll, 30_000);
+    };
+    void poll();
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const identity = session ? `${session.email}:${session.role}` : null;
@@ -1145,11 +1166,11 @@ export default function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="demo-panel">
+          <div className="demo-panel api-status" data-state={apiHealth} role="status" aria-live="polite">
             <span className="demo-dot" />
             <div>
-              <strong>Modo demonstração</strong>
-              <small>Dados acadêmicos de exemplo</small>
+              <strong>{apiHealth === "online" ? "API conectada" : apiHealth === "offline" ? "API indisponível" : "Verificando API…"}</strong>
+              <small>{apiHealth === "online" ? "Banco acadêmico acessível" : apiHealth === "offline" ? "Confira o servidor e a conexão MySQL" : "Checando conexão com o banco"}</small>
             </div>
           </div>
         </div>
