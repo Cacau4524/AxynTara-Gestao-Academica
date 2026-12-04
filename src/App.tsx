@@ -119,11 +119,11 @@ const mainPages = [
 ] as const;
 const recordPages = ["students", "professors", "disciplines", "classes", "enrollments", "grades"] as const;
 const recordLabels: Record<RecordPage, { first: string; code: string; info: string }> = {
-  students: { first: "Aluno", code: "Matrícula", info: "Curso" },
-  professors: { first: "Professor", code: "Registro", info: "Disciplina" },
-  disciplines: { first: "Disciplina", code: "Código", info: "Carga horária" },
-  classes: { first: "Turma", code: "Código", info: "Turno" },
-  enrollments: { first: "Aluno", code: "Matrícula", info: "Turma" },
+  students: { first: "Aluno", code: "Matrícula", info: "Situação" },
+  professors: { first: "Professor", code: "Registro", info: "Situação" },
+  disciplines: { first: "Disciplina", code: "Código", info: "Tipo" },
+  classes: { first: "Turma", code: "Código", info: "Disciplina · ano" },
+  enrollments: { first: "Aluno", code: "Matrícula", info: "Disciplina" },
   grades: { first: "Aluno", code: "Avaliação", info: "Nota" },
 };
 
