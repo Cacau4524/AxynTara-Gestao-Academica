@@ -29,6 +29,9 @@ export default function AcademicEditor({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const editingGrade = page === "grades" && Boolean(record);
+  const missingPrerequisites = page === "enrollments"
+    ? students.every((item) => !item.isActive) || classes.every((item) => !item.isActive)
+    : enrollments.length === 0;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,7 +73,7 @@ export default function AcademicEditor({
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions">
         <button type="button" className="secondary-button" onClick={close}>Cancelar</button>
-        <button type="submit" className="primary-button" disabled={saving}>{saving ? "Salvando…" : editingGrade ? "Salvar alterações" : page === "grades" ? "Registrar nota" : "Efetivar matrícula"}</button>
+        <button type="submit" className="primary-button" disabled={saving || missingPrerequisites}>{saving ? "Salvando…" : editingGrade ? "Salvar alterações" : page === "grades" ? "Registrar nota" : "Efetivar matrícula"}</button>
       </div>
     </form>
   );
