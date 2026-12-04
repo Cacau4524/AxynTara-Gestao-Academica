@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Eye, GraduationCap, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 
 export default function LoginPage({ onLogin }: { onLogin: (email: string, password: string) => Promise<void> }) {
   const [email, setEmail] = useState("");
@@ -28,10 +28,8 @@ export default function LoginPage({ onLogin }: { onLogin: (email: string, passwo
           <span><strong>AxynTara</strong><small>Conhecimento em evolução</small></span>
         </div>
         <div className="login-intro">
-          <span className="login-icon"><GraduationCap size={22} /></span>
-          <p className="page-eyebrow">Gestão acadêmica</p>
-          <h1 id="login-title">Acesse seu painel</h1>
-          <p>Entre com as credenciais da sua instituição.</p>
+          <h1 id="login-title"><span>Bem-vindo</span> de volta</h1>
+          <p>Que bom ter você aqui.</p>
         </div>
         <form className="login-form" onSubmit={submit}>
           <label htmlFor="login-email">E-mail institucional</label>
@@ -67,11 +65,11 @@ export default function LoginPage({ onLogin }: { onLogin: (email: string, passwo
           </div>
           {error && <p className="login-error" role="alert">{error}</p>}
           <button className="primary-button login-submit" type="submit" disabled={submitting}>
-            {submitting ? "Validando acesso…" : "Entrar no sistema"}
+            {submitting ? "Validando acesso…" : "Entrar"}
             {!submitting && <ArrowRight size={17} />}
           </button>
         </form>
-        <p className="login-security"><Eye size={15} /> Acesso protegido pela autenticação da instituição.</p>
+        <p className="login-security"><ShieldCheck size={15} /> Acesso protegido pela autenticação da instituição.</p>
       </section>
     </main>
   );

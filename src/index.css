@@ -1549,29 +1549,71 @@
 }
 
 .login-page {
+  --login-electric: #3347ff;
+  --login-night: #030310;
+  position: relative;
+  isolation: isolate;
   display: grid;
   min-height: 100dvh;
   place-items: center;
+  overflow: hidden;
+  background: var(--login-night);
+  padding: clamp(16px, 4vw, 32px);
+}
+
+.login-page::before,
+.login-page::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+.login-page::before {
+  inset: auto auto -42vh -37vw;
+  width: 92vw;
+  height: 105vh;
+  border-radius: 50%;
   background:
-    radial-gradient(ellipse 70% 55% at 16% 6%, rgb(57 124 255 / 18%), transparent 70%),
-    radial-gradient(ellipse 50% 45% at 100% 100%, rgb(173 112 245 / 13%), transparent 70%),
-    var(--background);
-  padding: 24px;
+    radial-gradient(ellipse at 70% 42%, rgb(115 0 255 / 88%) 0%, rgb(89 0 255 / 72%) 18%, rgb(54 20 255 / 37%) 39%, transparent 69%),
+    radial-gradient(ellipse at 55% 70%, rgb(41 12 255 / 55%), transparent 65%);
+  filter: blur(30px);
+  transform: rotate(-23deg);
+}
+
+.login-page::after {
+  top: -30vh;
+  left: -39vw;
+  width: 112vw;
+  height: 126vh;
+  border: 1px solid rgb(48 58 255 / 40%);
+  border-radius: 48%;
+  box-shadow: 0 0 28px rgb(75 12 255 / 28%), inset 0 0 52px rgb(37 61 255 / 13%);
+  transform: rotate(-27deg);
 }
 
 .login-card {
+  position: relative;
   width: min(100%, 440px);
-  border: 1px solid #294057;
-  border-radius: 18px;
-  background: linear-gradient(155deg, #152536, #101b28 72%);
-  padding: clamp(22px, 6vw, 38px);
-  box-shadow: 0 30px 90px rgb(0 0 0 / 32%);
+  border: 1px solid rgb(220 224 255 / 66%);
+  border-radius: 23px;
+  background: linear-gradient(145deg, rgb(61 63 96 / 94%), rgb(43 45 69 / 95%));
+  padding: clamp(25px, 5vw, 38px) clamp(22px, 5vw, 29px) 31px;
+  box-shadow: 0 30px 90px rgb(0 0 0 / 48%), 0 0 60px rgb(54 26 255 / 14%);
+  backdrop-filter: blur(22px);
 }
 
 .login-brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 11px;
+}
+
+.login-brand .brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
 }
 
 .login-brand strong,
@@ -1580,92 +1622,98 @@
 }
 
 .login-brand strong {
-  font: 800 23px/1 var(--font-display);
+  font: 800 22px/1 var(--font-display);
   letter-spacing: -0.06em;
 }
 
 .login-brand small {
   margin-top: 4px;
-  color: var(--subtle);
+  color: #d9def3;
   font-size: 10px;
 }
 
 .login-intro {
-  margin-top: 38px;
-}
-
-.login-icon {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  margin-bottom: 20px;
-  border: 1px solid #385776;
-  border-radius: 11px;
-  background: linear-gradient(145deg, rgb(57 124 255 / 22%), rgb(173 112 245 / 18%));
-  color: #a8dff0;
+  margin-top: 34px;
+  text-align: center;
 }
 
 .login-intro h1 {
-  margin-top: 7px;
-  font: 800 clamp(27px, 6vw, 34px)/1.15 var(--font-display);
-  letter-spacing: -0.045em;
+  font: 800 clamp(26px, 6vw, 32px)/1.16 var(--font-display);
+  letter-spacing: -0.04em;
+  color: #f6f6ff;
+}
+
+.login-intro h1 span {
+  color: #8b9aff;
 }
 
 .login-intro > p:last-child {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 13px;
+  margin-top: 7px;
+  color: #f0f0fa;
+  font-size: 14px;
 }
 
 .login-form {
   display: grid;
-  gap: 9px;
-  margin-top: 27px;
+  gap: 8px;
+  margin-top: 30px;
 }
 
 .login-form label {
-  margin-top: 7px;
-  color: #c6d8e9;
+  margin-top: 5px;
+  color: #f0f1fc;
   font-size: 12px;
   font-weight: 650;
 }
 
 .login-input-wrap {
   display: flex;
-  min-height: 45px;
+  min-height: 52px;
   align-items: center;
-  gap: 10px;
-  border: 1px solid #334b61;
-  border-radius: 8px;
-  background: #101e2d;
-  padding: 0 12px;
-  color: #8ca8bf;
+  gap: 11px;
+  border: 1px solid #d6d8e6;
+  border-radius: 6px;
+  background: #fbfbff;
+  padding: 0 14px;
+  color: #62667a;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .login-input-wrap:focus-within {
-  border-color: var(--brand-cyan);
-  box-shadow: 0 0 0 3px rgb(85 216 242 / 10%);
+  border-color: #8692ff;
+  box-shadow: 0 0 0 3px rgb(51 71 255 / 28%);
 }
 
 .login-input-wrap input {
   width: 100%;
   min-width: 0;
-  height: 43px;
+  height: 50px;
   background: transparent;
-  color: var(--text);
+  color: #17192a;
   outline: none;
 }
 
 .login-input-wrap input::placeholder {
-  color: #7d94aa;
+  color: #74778a;
 }
 
 .login-submit {
   width: 100%;
-  min-height: 46px;
+  min-height: 52px;
   justify-content: center;
-  margin-top: 12px;
+  margin-top: 14px;
+  border: 1px solid rgb(255 255 255 / 62%);
+  border-radius: 6px;
+  background: var(--login-electric);
+  color: #fff;
+  font-weight: 650;
+  transition: background 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.login-submit:hover:not(:disabled) {
+  background: #2638e9;
+  box-shadow: 0 8px 24px rgb(29 45 230 / 35%);
+  transform: translateY(-1px);
 }
 
 .login-submit:disabled {
@@ -1674,10 +1722,10 @@
 }
 
 .login-error {
-  border-left: 2px solid #ff9c81;
-  background: rgb(255 156 129 / 7%);
-  padding: 9px 11px;
-  color: #ffc3a3;
+  border-left: 2px solid #ffad96;
+  background: rgb(38 12 28 / 42%);
+  padding: 10px 12px;
+  color: #ffe0d8;
   font-size: 12px;
 }
 
@@ -1686,10 +1734,30 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  margin-top: 22px;
-  color: var(--subtle);
-  font-size: 11px;
+  margin-top: 21px;
+  color: #dedff0;
+  font-size: 12px;
   text-align: center;
+}
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: 14px;
+  }
+  .login-card {
+    border-radius: 19px;
+    padding: 26px 21px 24px;
+  }
+  .login-intro {
+    margin-top: 27px;
+  }
+  .login-form {
+    margin-top: 25px;
+  }
+  .login-page::before {
+    left: -95vw;
+    width: 150vw;
+  }
 }
 
 @media (min-width: 1031px) and (max-width: 1190px) {
@@ -1865,7 +1933,10 @@
 @media (prefers-reduced-motion: reduce) {
   .app-shell *,
   .app-shell *::before,
-  .app-shell *::after {
+  .app-shell *::after,
+  .login-page *,
+  .login-page *::before,
+  .login-page *::after {
     scroll-behavior: auto !important;
     animation: none !important;
     transition: none !important;
