@@ -47,6 +47,12 @@
       ]
     },
     {
+      "name": "Saúde da API",
+      "item": [
+        { "name": "Verificar API e conexão MySQL", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/health" } }
+      ]
+    },
+    {
       "name": "Alunos",
       "item": [
         { "name": "Listar", "request": { "method": "GET", "url": "{{baseUrl}}/api/students" } },
