@@ -1,0 +1,51 @@
+@Sprint3_HostAddress = http://localhost:5168
+@token = COLE_O_TOKEN_JWT_AQUI
+@studentId = 1
+
+### Login do administrador ou professor
+POST {{Sprint3_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@instituicao.local",
+  "password": "SENHA_CONFIGURADA_NO_AMBIENTE"
+}
+
+### Consultar alunos
+GET {{Sprint3_HostAddress}}/api/students
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Consultar média e situação do aluno
+GET {{Sprint3_HostAddress}}/api/students/{{studentId}}/average
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Criar aluno (administrador)
+POST {{Sprint3_HostAddress}}/api/students
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Nome do aluno",
+  "email": "aluno@instituicao.local",
+  "cpf": "529.982.247-25",
+  "enrollmentNumber": "MAT-001",
+  "isActive": true
+}
+
+### Consultar disciplinas
+GET {{Sprint3_HostAddress}}/api/disciplines
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Lançar nota (administrador ou professor da turma)
+POST {{Sprint3_HostAddress}}/api/grades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "enrollmentId": 1,
+  "assessmentName": "Avaliação 1",
+  "value": 8.5
+}

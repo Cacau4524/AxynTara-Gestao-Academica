@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
+    <Compile Include="../../Sprint3/DTOs/AcademicDtos.cs" Link="DTOs/AcademicDtos.cs" />
+    <Compile Include="../../Sprint3/DTOs/AuthDtos.cs" Link="DTOs/AuthDtos.cs" />
+    <Compile Include="../../Sprint3/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../../Sprint3/Services/AcademicRules.cs" Link="Services/AcademicRules.cs" />
+    <Compile Include="../../Sprint3/Services/DomainException.cs" Link="Services/DomainException.cs" />
+    <Compile Include="../../Sprint3/Validation/CpfAttribute.cs" Link="Validation/CpfAttribute.cs" />
+    <Compile Include="../../Sprint3/Security/JwtOptions.cs" Link="Security/JwtOptions.cs" />
+    <Compile Include="../../Sprint3/Security/JwtTokenService.cs" Link="Security/JwtTokenService.cs" />
+    <Compile Include="../../Sprint3/Security/UserRoles.cs" Link="Security/UserRoles.cs" />
+    <Compile Include="../../Sprint3/Security/UserScope.cs" Link="Security/UserScope.cs" />
+  </ItemGroup>
+</Project>
