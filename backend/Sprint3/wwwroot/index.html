@@ -1,153 +1,22 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1e3a5f">
-  <title>Gestão Acadêmica</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
-        crossorigin="anonymous">
-  <link rel="stylesheet" href="/site.css">
-  <script src="/app.js" defer></script>
-</head>
-<body>
-  <a class="skip-link" href="#pageContent">Ir para o conteúdo</a>
-  <main id="loginScreen" class="login-screen">
-    <section class="login-panel" aria-labelledby="loginTitle">
-      <a class="brand brand-login" href="/" aria-label="Gestão Acadêmica, início">
-        <span class="brand-mark" aria-hidden="true">GA</span>
-        <span class="brand-name">Gestão <strong>Acadêmica</strong></span>
-      </a>
-      <div class="login-intro">
-        <p class="eyebrow">PORTAL ACADÊMICO</p>
-        <h1 id="loginTitle">Acompanhe sua instituição.</h1>
-        <p>Entre para gerenciar alunos, turmas e notas em um só lugar.</p>
-      </div>
-      <form id="loginForm" class="form-stack">
-        <div class="form-field">
-          <label for="loginEmail">E-mail</label>
-          <input id="loginEmail" name="email" type="email" autocomplete="username" required maxlength="254">
-        </div>
-        <div class="form-field">
-          <label for="loginPassword">Senha</label>
-          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128">
-        </div>
-        <p id="loginError" class="form-error" role="alert" aria-live="assertive" hidden></p>
-        <button id="loginSubmit" class="button button-primary button-wide" type="submit">
-          <span>Entrar</span>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-        </button>
-      </form>
-      <p class="login-footnote">Acesso restrito a usuários autorizados.</p>
-    </section>
-    <aside class="login-aside" aria-label="Apresentação do portal">
-      <div class="aside-copy">
-        <p class="eyebrow eyebrow-light">ENSINO • ORGANIZAÇÃO • ACOMPANHAMENTO</p>
-        <h2>Clareza para cada etapa da jornada acadêmica.</h2>
-        <p>Cadastros consistentes, matrículas organizadas e notas com histórico protegido.</p>
-      </div>
-      <div class="aside-footer"><span>Plataforma de gestão escolar</span><span>v1.0</span></div>
-    </aside>
-  </main>
-
-  <div id="appShell" class="app-shell" hidden>
-    <aside id="sidebar" class="app-sidebar" aria-label="Navegação principal">
-      <a class="brand" href="#dashboard" data-view="dashboard">
-        <span class="brand-mark" aria-hidden="true">GA</span>
-        <span class="brand-name">Gestão <strong>Acadêmica</strong></span>
-      </a>
-      <p class="nav-caption">ESPAÇO DE TRABALHO</p>
-      <nav class="side-nav">
-        <button class="nav-link is-active" type="button" data-view="dashboard">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6"/></svg>
-          <span>Visão geral</span>
-        </button>
-        <button class="nav-link" type="button" data-view="students">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0m2-9.5a3 3 0 1 0 0-5.9m1 9.1a5 5 0 0 1 3 4.6"/></svg>
-          <span>Alunos</span>
-        </button>
-        <button class="nav-link" type="button" data-view="professors" data-admin-only>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0M18 4.5l2 1.5-2 1.5"/></svg>
-          <span>Professores</span>
-        </button>
-        <button class="nav-link" type="button" data-view="disciplines">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zm0 0V21m4-13h8m-8 4h8"/></svg>
-          <span>Disciplinas</span>
-        </button>
-        <button class="nav-link" type="button" data-view="classes">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4V2m8 2V2M3 9h18M7 13h3m4 0h3m-10 3h3"/></svg>
-          <span>Turmas</span>
-        </button>
-        <button class="nav-link" type="button" data-view="enrollments">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5"/><path d="m3 6 2-2m14 0 2 2"/></svg>
-          <span>Matrículas</span>
-        </button>
-        <button class="nav-link" type="button" data-view="grades">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4zM8 8h8m-8 4h5"/></svg>
-          <span>Notas</span>
-        </button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="sidebar-note">
-          <span class="note-mark" aria-hidden="true">i</span>
-          <p>Os dados são salvos no banco acadêmico da instituição.</p>
-        </div>
-        <button id="logoutButton" class="nav-link logout-link" type="button">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
-          <span>Sair</span>
-        </button>
-      </div>
-    </aside>
-
-    <main class="app-main">
-      <header class="topbar">
-        <button id="menuToggle" class="icon-button menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-        <div class="breadcrumbs"><span>Gestão Acadêmica</span><span aria-hidden="true">/</span><strong id="breadcrumbCurrent">Visão geral</strong></div>
-        <div class="topbar-actions">
-          <span id="connectionState" class="connection-state"><span aria-hidden="true"></span>Banco conectado</span>
-          <span class="topbar-divider" aria-hidden="true"></span>
-          <div class="account-chip">
-            <span id="accountInitials" class="avatar" aria-hidden="true">GA</span>
-            <span class="account-copy"><strong id="accountName">Usuário</strong><small id="accountRole">Administrador</small></span>
-          </div>
-        </div>
-      </header>
-
-      <section id="pageContent" class="page-content" tabindex="-1" aria-live="polite" aria-busy="false"></section>
-    </main>
-  </div>
-
-  <dialog id="editorDialog" class="editor-dialog" aria-labelledby="editorTitle">
-    <div class="dialog-header">
-      <div><p class="eyebrow">GESTÃO ACADÊMICA</p><h2 id="editorTitle">Novo registro</h2></div>
-      <button id="closeEditor" class="icon-button" type="button" aria-label="Fechar formulário">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-    <form id="editorForm" class="form-stack">
-      <div id="editorFields" class="form-grid"></div>
-      <p id="editorError" class="form-error" role="alert" aria-live="assertive" hidden></p>
-      <div class="dialog-actions">
-        <button id="cancelEditor" class="button button-quiet" type="button">Cancelar</button>
-        <button id="saveEditor" class="button button-primary" type="submit">Salvar registro</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="averageDialog" class="average-dialog" aria-labelledby="averageTitle">
-    <div class="dialog-header">
-      <div><p class="eyebrow">ACOMPANHAMENTO</p><h2 id="averageTitle">Resultado do aluno</h2></div>
-      <button id="closeAverage" class="icon-button" type="button" aria-label="Fechar resultado">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-    <div id="averageContent" class="average-content"></div>
-  </dialog>
-
-  <div id="toastRegion" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
-</body>
+  <head>
+    
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AxynTara | Gestão Acadêmica</title>
+    
+    <meta name="description" content="AxynTara organiza a rotina acadêmica com uma visão clara de alunos, professores, disciplinas e turmas.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="/favicon.png">
+    <meta property="og:title" content="AxynTara | Gestão Acadêmica">
+    <meta property="og:description" content="AxynTara organiza a rotina acadêmica com uma visão clara de alunos, professores, disciplinas e turmas.">
+    <script type="module" crossorigin src="/assets/index-Cr9m2Ngg.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-D_ZeqN23.css">
+  </head>
+  <body>
+    
+    <div id="root"></div>
+    
+  </body>
 </html>
