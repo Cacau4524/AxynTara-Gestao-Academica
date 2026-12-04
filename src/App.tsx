@@ -29,7 +29,8 @@ import LoginPage from "./auth/LoginPage";
 import { useAuth } from "./auth/AuthProvider";
 import { ApiError } from "./api/client";
 import { createStudent, getStudents } from "./api/students";
-import type { SaveStudentRequest, Student } from "./api/contracts";
+import { getProfessors } from "./api/catalog";
+import type { Professor, SaveStudentRequest, Student } from "./api/contracts";
 import {
   activities,
   currentTerm,
@@ -431,9 +432,22 @@ export default function App() {
   const [apiStudents, setApiStudents] = useState<Student[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [studentsError, setStudentsError] = useState("");
+  const [apiProfessors, setApiProfessors] = useState<Professor[]>([]);
+  const [professorsLoading, setProfessorsLoading] = useState(false);
+  const [professorsError, setProfessorsError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const allRecords = { ...records, students: apiStudents.map(toStudentRecord) };
+  const allRecords = {
+    ...records,
+    students: apiStudents.map(toStudentRecord),
+    professors: apiProfessors.map((item) => ({
+      id: String(item.id),
+      name: item.fullName,
+      detail: item.email,
+      code: item.staffNumber,
+      information: item.isActive ? "Ativo" : "Inativo",
+    })),
+  };
   const latest: Activity[] = activities;
 
   useEffect(() => {
@@ -455,6 +469,26 @@ export default function App() {
       current = false;
     };
   }, [session]);
+
+  useEffect(() => {
+    if (!session || page !== "professors" || session.role !== "Admin") return;
+    let current = true;
+    setProfessorsLoading(true);
+    setProfessorsError("");
+    getProfessors()
+      .then((items) => {
+        if (current) setApiProfessors(items);
+      })
+      .catch((cause: unknown) => {
+        if (current) setProfessorsError(cause instanceof Error ? cause.message : "Falha ao carregar professores.");
+      })
+      .finally(() => {
+        if (current) setProfessorsLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [session, page]);
 
   function navigate(next: Page) {
     setPage(next);
@@ -878,8 +912,8 @@ export default function App() {
               page={tablePage}
               items={allRecords[tablePage]}
               onRecord={(record) => setDialog({ kind: "record", page: tablePage, record })}
-              loading={tablePage === "students" && studentsLoading}
-              error={tablePage === "students" ? studentsError : ""}
+              loading={tablePage === "students" ? studentsLoading : tablePage === "professors" && professorsLoading}
+              error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : ""}
             />
           )}
           {page === "calendar" && (
