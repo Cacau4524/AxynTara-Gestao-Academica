@@ -38,14 +38,15 @@ disponível em `/swagger`. A API não cria migrations automaticamente na partida
 
 ## Interface
 
-Para desenvolver com atualização automática, em outro terminal execute:
+Para desenvolver com atualização automática, suba a API com `pnpm api:dev` e,
+em outro terminal, execute:
 
 ```powershell
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-O Vite encaminha `/api` para `http://localhost:5168`. Para outro endereço, defina
+Opcionalmente inicie o banco local com `pnpm db:up`. O Vite encaminha `/api` para `http://localhost:5168`. Para outro endereço, defina
 `VITE_API_PROXY_TARGET`. Para publicar a interface junto com a API:
 
 ```powershell
@@ -54,6 +55,8 @@ pnpm build
 
 O build gera os arquivos em `backend/Sprint3/wwwroot`, que o ASP.NET Core serve
 na mesma origem da API.
+
+Para compilar somente o backend, use `pnpm build:api`.
 
 ## Acesso e recursos
 
