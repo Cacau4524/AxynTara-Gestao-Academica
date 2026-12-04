@@ -28,10 +28,10 @@ $env:BootstrapAdmin__Password = "DefinaUmaSenhaForteCom12+"</code></pre>
 
    Configure uma chave JWT exclusiva com pelo menos 32 bytes em cada ambiente; não há chave padrão no repositório e a API não inicia sem ela. Não grave chaves ou senhas no repositório. O administrador inicial só é criado se e-mail e senha estiverem configurados e o e-mail ainda não existir. A inicialização não altera contas existentes.
 
-3. Na raiz do repositório, restaure ferramentas e pacotes, aplique as migrations e inicie a aplicação:
+3. Na pasta `backend`, restaure ferramentas e pacotes, aplique as migrations e inicie a aplicação:
 
-<pre><code>dotnet tool restore
-dotnet restore
+<pre><code>dotnet tool restore --tool-manifest .\dotnet-tools.json
+dotnet restore .\Sprint3.slnx
 dotnet ef database update --project .\Sprint3\Sprint3.csproj --startup-project .\Sprint3\Sprint3.csproj
 dotnet run --project .\Sprint3\Sprint3.csproj</code></pre>
 
@@ -87,7 +87,7 @@ No Windows, abra **Variáveis de Ambiente** nas configurações avançadas do si
 
 Feche e reabra o terminal para carregar a variável. Também é possível defini-la apenas no terminal atual do PowerShell com `$env:ConnectionStrings__IntegrationTest = "Server=127.0.0.1;Port=3306;Database=academic_management_integration;User ID=academic_integration;Password=SUA_SENHA;"`. Não inclua a senha em arquivos versionados nem a compartilhe no chat.
 
-Na raiz do repositório, execute:
+Na pasta `backend`, execute:
 
 <pre><code>dotnet run --project .\tests\Sprint3.MySql.IntegrationTests\Sprint3.MySql.IntegrationTests.csproj</code></pre>
 

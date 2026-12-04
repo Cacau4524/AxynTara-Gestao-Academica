@@ -12,8 +12,9 @@ aplica autenticação JWT e autorização por perfil no servidor.
 
 ## Configuração do banco e da API
 
-Crie o banco descrito em `backend/database/000_create_database.sql`. Configure as
-variáveis no PowerShell, sem gravar senhas ou chaves em arquivos versionados:
+Para subir um MySQL local com Docker, siga [Banco local](docs/banco-local.md).
+Também é possível criar o banco descrito em `backend/database/000_create_database.sql`.
+Configure as variáveis no PowerShell, sem gravar senhas ou chaves em arquivos versionados:
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection = "Server=localhost;Port=3306;Database=academic_management;User ID=academic_app;Password=SUA_SENHA_MYSQL;"
@@ -70,9 +71,18 @@ removido ao sair, expirar ou receber HTTP 401.
 ## Testes automatizados
 
 O backend possui verificações unitárias e um executor separado de integração
-com MySQL. Os passos e os limites de segurança do banco de integração estão em
-`backend/README.md`. Nenhuma suíte de testes foi executada durante a integração
-desta interface.
+com MySQL. Os passos e os limites do banco de integração estão em
+`backend/Sprint3/README.md`. A [coleção Postman](backend/postman/AxynTara.postman_collection.json)
+documenta os principais fluxos da API. Nenhuma suíte de testes foi executada
+nesta etapa.
+
+Com as variáveis de ambiente configuradas, execute as verificações unitárias:
+
+```powershell
+dotnet run --project .\backend\tests\Sprint3.Tests\Sprint3.Tests.csproj
+```
+
+O executor de integração MySQL está em `backend/tests/Sprint3.MySql.IntegrationTests`.
 
 ## Estrutura
 
