@@ -30,7 +30,7 @@ import Dashboard, { ActivityList, ScheduleList } from "./Dashboard";
 import LoginPage from "./auth/LoginPage";
 import { useAuth } from "./auth/AuthProvider";
 import { ApiError } from "./api/client";
-import { createStudent, getStudents, updateStudent } from "./api/students";
+import { createStudent, deleteStudent, getStudents, updateStudent } from "./api/students";
 import { getClasses, getDisciplines, getProfessors } from "./api/catalog";
 import type { Discipline, Professor, SaveStudentRequest, SchoolClass, Student } from "./api/contracts";
 import {
@@ -576,6 +576,19 @@ export default function App() {
     setNotice(id ? "Aluno atualizado com sucesso." : "Aluno cadastrado com sucesso.");
   }
 
+  async function removeStudent(record: AcademicRecord) {
+    const id = Number(record.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    if (!window.confirm(`Excluir o cadastro de ${record.name}? A API impedirá a exclusão se houver vínculos acadêmicos.`)) return;
+    try {
+      await deleteStudent(id);
+      setApiStudents((current) => current.filter((student) => student.id !== id));
+      setNotice("Aluno excluído com sucesso.");
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "Não foi possível excluir o aluno.");
+    }
+  }
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) {
@@ -988,6 +1001,7 @@ export default function App() {
                 const student = apiStudents.find((item) => String(item.id) === record.id);
                 if (student) setDialog({ kind: "student", student });
               } : undefined}
+              onDelete={tablePage === "students" && session.role === "Admin" ? removeStudent : undefined}
               loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" ? disciplinesLoading : tablePage === "classes" && classesLoading}
               error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : ""}
             />
