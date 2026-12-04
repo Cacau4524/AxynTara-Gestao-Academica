@@ -84,6 +84,15 @@ export type StudentAverage = {
   result: string;
 };
 
+export type DashboardSummary = {
+  activeStudents: number;
+  activeProfessors: number | null;
+  activeClasses: number;
+  enrollments: number;
+  assessments: number;
+  averageGrade: number | null;
+};
+
 export type SaveProfessorRequest = {
   fullName: string;
   email: string;
