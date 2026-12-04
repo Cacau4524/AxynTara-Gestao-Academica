@@ -1,0 +1,10 @@
+{
+  "description": "Gerencie atividades acadêmicas em uma plataforma moderna e intuitiva, com ferramentas para organizar informações e apoiar instituições de ensino.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
