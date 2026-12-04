@@ -1260,6 +1260,16 @@
   color: #ffc3a3;
   font-size: 12px;
 }
+.form-hint {
+  align-self: center;
+  color: var(--subtle);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.student-form button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
 .dialog-actions {
   display: flex;
   flex-wrap: wrap;

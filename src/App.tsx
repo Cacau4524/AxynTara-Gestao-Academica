@@ -27,6 +27,9 @@ import {
 import Dashboard, { ActivityList, ScheduleList } from "./Dashboard";
 import LoginPage from "./auth/LoginPage";
 import { useAuth } from "./auth/AuthProvider";
+import { ApiError } from "./api/client";
+import { createStudent, getStudents } from "./api/students";
+import type { SaveStudentRequest, Student } from "./api/contracts";
 import {
   activities,
   currentTerm,
@@ -102,24 +105,14 @@ type Dialog =
   | { kind: "record"; page: RecordPage; record: AcademicRecord }
   | { kind: "event"; event: CampusEvent };
 
-const studentStorage = "axyntara-preview-students";
-
-function loadStudents(): AcademicRecord[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(studentStorage) ?? "[]");
-    if (Array.isArray(saved)) {
-      return saved.filter(
-        (item) =>
-          item &&
-          ["id", "name", "detail", "code", "information"].every(
-            (key) => typeof item[key] === "string",
-          ),
-      );
-    }
-  } catch {
-    // The demo can run without browser storage.
-  }
-  return [];
+function toStudentRecord(student: Student): AcademicRecord {
+  return {
+    id: String(student.id),
+    name: student.fullName,
+    detail: student.email ?? "E-mail oculto para este perfil",
+    code: student.enrollmentNumber,
+    information: student.isActive ? "Ativo" : "Inativo",
+  };
 }
 
 function initials(name: string) {
@@ -194,12 +187,14 @@ function StudentForm({
 }: {
   close: () => void;
   students: AcademicRecord[];
-  onSave: (student: AcademicRecord) => void;
+  onSave: (student: SaveStudentRequest) => Promise<void>;
 }) {
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError("");
     const values = new FormData(event.currentTarget);
     const field = (key: string) => String(values.get(key) ?? "").trim();
     const name = field("name");
@@ -212,13 +207,20 @@ function StudentForm({
       setError("Já existe um aluno com essa matrícula.");
       return;
     }
-    onSave({
-      id: `local-${code}`,
-      name,
-      detail: field("email"),
-      code,
-      information: field("course"),
-    });
+    setSaving(true);
+    try {
+      await onSave({
+        fullName: name,
+        email: field("email"),
+        cpf: field("cpf"),
+        enrollmentNumber: code,
+        isActive: true,
+      });
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : "Não foi possível cadastrar o aluno.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -234,27 +236,22 @@ function StudentForm({
           data-initial-focus
         />
       </label>
-      <label>
-        E-mail
-        <input name="email" type="email" required maxLength={254} placeholder="ana@example.com" />
-      </label>
+      <div className="form-row">
+        <label>
+          E-mail
+          <input name="email" type="email" required maxLength={254} placeholder="ana@example.com" />
+        </label>
+        <label>
+          CPF
+          <input name="cpf" required minLength={11} maxLength={14} inputMode="numeric" placeholder="000.000.000-00" />
+        </label>
+      </div>
       <div className="form-row">
         <label>
           Matrícula
           <input name="code" required minLength={2} maxLength={32} placeholder="2026-0150" />
         </label>
-        <label>
-          Curso
-          <select name="course" defaultValue="" required>
-            <option value="" disabled>
-              Selecione um curso
-            </option>
-            <option>Administração</option>
-            <option>Análise e Desenvolvimento de Sistemas</option>
-            <option>Design Digital</option>
-            <option>Engenharia de Software</option>
-          </select>
-        </label>
+        <p className="form-hint">A matrícula em turma é gerenciada na seção de matrículas.</p>
       </div>
       {error && (
         <p className="form-error" role="alert">
@@ -265,8 +262,8 @@ function StudentForm({
         <button type="button" className="secondary-button" onClick={close}>
           Cancelar
         </button>
-        <button type="submit" className="primary-button">
-          <Plus size={17} /> Cadastrar aluno
+        <button type="submit" className="primary-button" disabled={saving}>
+          <Plus size={17} /> {saving ? "Salvando…" : "Cadastrar aluno"}
         </button>
       </div>
     </form>
@@ -277,10 +274,14 @@ function RecordTable({
   page,
   items,
   onRecord,
+  loading = false,
+  error = "",
 }: {
   page: RecordPage;
   items: AcademicRecord[];
   onRecord: (record: AcademicRecord) => void;
+  loading?: boolean;
+  error?: string;
 }) {
   const [query, setQuery] = useState("");
   const labels = recordLabels[page];
@@ -296,9 +297,7 @@ function RecordTable({
       <div className="records-toolbar">
         <div>
           <h2>Registros acadêmicos</h2>
-          <p>
-            {matches.length} {matches.length === 1 ? "registro" : "registros"} na demonstração
-          </p>
+          <p>{matches.length} {matches.length === 1 ? "registro" : "registros"}</p>
         </div>
         <label className="search-field">
           <Search size={17} />
@@ -355,6 +354,10 @@ function RecordTable({
             </tbody>
           </table>
         </div>
+      ) : items.length === 0 && loading ? (
+        <p className="empty-state" role="status">Carregando dados da API…</p>
+      ) : error ? (
+        <p className="empty-state" role="alert">{error}</p>
       ) : (
         <p className="empty-state">
           <Search size={21} /> Nenhum registro encontrado.
@@ -425,21 +428,33 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [unread, setUnread] = useState(true);
-  const [localStudents, setLocalStudents] = useState(loadStudents);
+  const [apiStudents, setApiStudents] = useState<Student[]>([]);
+  const [studentsLoading, setStudentsLoading] = useState(false);
+  const [studentsError, setStudentsError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const allRecords = { ...records, students: [...localStudents, ...records.students] };
-  const latest: Activity[] = [
-    ...localStudents.map((student): Activity => ({
-      id: student.id,
-      initials: initials(student.name),
-      name: student.name,
-      detail: `Novo cadastro · ${student.information}`,
-      time: "Local",
-      tone: "cyan",
-    })),
-    ...activities,
-  ];
+  const allRecords = { ...records, students: apiStudents.map(toStudentRecord) };
+  const latest: Activity[] = activities;
+
+  useEffect(() => {
+    if (!session) return;
+    let current = true;
+    setStudentsLoading(true);
+    setStudentsError("");
+    getStudents()
+      .then((items) => {
+        if (current) setApiStudents(items);
+      })
+      .catch((cause: unknown) => {
+        if (current) setStudentsError(cause instanceof Error ? cause.message : "Falha ao carregar alunos.");
+      })
+      .finally(() => {
+        if (current) setStudentsLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [session]);
 
   function navigate(next: Page) {
     setPage(next);
@@ -448,20 +463,12 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
-  function saveStudent(student: AcademicRecord) {
-    const next = [student, ...localStudents];
-    let stored = true;
-    try {
-      localStorage.setItem(studentStorage, JSON.stringify(next));
-    } catch {
-      stored = false;
-    }
-    setLocalStudents(next);
+  async function saveStudent(student: SaveStudentRequest) {
+    const created = await createStudent(student);
+    setApiStudents((current) => [created, ...current]);
     setDialog(null);
     setUnread(true);
-    setNotice(
-      stored ? "Aluno cadastrado neste navegador." : "Aluno adicionado apenas nesta sessão.",
-    );
+    setNotice("Aluno cadastrado com sucesso.");
   }
 
   useEffect(() => {
@@ -497,7 +504,7 @@ export default function App() {
           <Modal
             key="student"
             title="Novo aluno"
-            description="Este cadastro será salvo apenas neste navegador."
+            description="O cadastro será validado e salvo no banco acadêmico."
             icon={UsersRound}
             close={close}
           >
@@ -858,7 +865,7 @@ export default function App() {
           {page === "overview" && (
             <Dashboard
               term={term}
-              studentCount={localStudents.length}
+              studentCount={apiStudents.length}
               activity={latest}
               onActivities={() => navigate("activities")}
               onCalendar={() => navigate("calendar")}
@@ -871,6 +878,8 @@ export default function App() {
               page={tablePage}
               items={allRecords[tablePage]}
               onRecord={(record) => setDialog({ kind: "record", page: tablePage, record })}
+              loading={tablePage === "students" && studentsLoading}
+              error={tablePage === "students" ? studentsError : ""}
             />
           )}
           {page === "calendar" && (
