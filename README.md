@@ -1,29 +1,86 @@
-# AxynTara — Gestão Acadêmica
+# AxynTara — Sistema de Gestão Acadêmica
 
-Interface demonstrativa para gestão acadêmica, criada com React, TypeScript,
-Vite e Tailwind CSS. A marca usa a logo enviada e a paleta azul, ciano e violeta
-da identidade AxynTara.
+Aplicação integrada com interface React/TypeScript, API ASP.NET Core 10, Entity
+Framework Core e MySQL. A interface usa a marca e a paleta da AxynTara. A API
+aplica autenticação JWT e autorização por perfil no servidor.
 
-## Executar a demonstração
+## Requisitos
 
-Requisitos: Node.js e pnpm.
+- Node.js 24 e pnpm 11.
+- .NET SDK 10.
+- MySQL 8.0 ou superior.
 
-```bash
+## Configuração do banco e da API
+
+Crie o banco descrito em `backend/database/000_create_database.sql`. Configure as
+variáveis no PowerShell, sem gravar senhas ou chaves em arquivos versionados:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost;Port=3306;Database=academic_management;User ID=academic_app;Password=SUA_SENHA_MYSQL;"
+$env:Jwt__SigningKey = "USE_UMA_CHAVE_ALEATORIA_EXCLUSIVA_COM_32_BYTES_OU_MAIS"
+$env:BootstrapAdmin__Email = "admin@instituicao.local"
+$env:BootstrapAdmin__Password = "DefinaUmaSenhaForteCom12+"
+```
+
+Na raiz do repositório, restaure os pacotes e aplique as migrations antes de
+iniciar a API:
+
+```powershell
+dotnet tool restore --tool-manifest .\backend\dotnet-tools.json
+dotnet restore .\backend\Sprint3.slnx
+dotnet ef database update --project .\backend\Sprint3\Sprint3.csproj --startup-project .\backend\Sprint3\Sprint3.csproj
+dotnet run --project .\backend\Sprint3\Sprint3.csproj
+```
+
+A API escuta em `http://localhost:5168` durante o desenvolvimento. Swagger fica
+disponível em `/swagger`. A API não cria migrations automaticamente na partida.
+
+## Interface
+
+Para desenvolver com atualização automática, em outro terminal execute:
+
+```powershell
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Para gerar os arquivos estáticos:
+O Vite encaminha `/api` para `http://localhost:5168`. Para outro endereço, defina
+`VITE_API_PROXY_TARGET`. Para publicar a interface junto com a API:
 
-```bash
+```powershell
 pnpm build
 ```
 
-## Estado atual
+O build gera os arquivos em `backend/Sprint3/wwwroot`, que o ASP.NET Core serve
+na mesma origem da API.
 
-Este ZIP contém somente a interface demonstrativa. Os indicadores, listas,
-agenda e atividades usam dados de exemplo em `src/academic-data.ts`. O formulário
-de aluno salva localmente no navegador; ele não grava no backend ou em um banco.
+## Acesso e recursos
 
-O checklist em `docs/criterios-da-atividade.md` descreve o que o código deste
-ZIP comprova e o que ainda falta para a entrega acadêmica completa.
+Entre com a conta administrativa configurada por `BootstrapAdmin__Email` e
+`BootstrapAdmin__Password`. O token JWT fica na sessão atual do navegador e é
+removido ao sair, expirar ou receber HTTP 401.
+
+- Administradores podem manter alunos, professores, disciplinas, turmas,
+  matrículas e notas.
+- Professores consultam registros autorizados nas próprias turmas e podem
+  gerenciar notas somente conforme as permissões da API.
+- A API valida novamente cada permissão, vínculo, campo e nota; esconder ações
+  na interface não substitui o controle do servidor.
+
+## Testes automatizados
+
+O backend possui verificações unitárias e um executor separado de integração
+com MySQL. Os passos e os limites de segurança do banco de integração estão em
+`backend/README.md`. Nenhuma suíte de testes foi executada durante a integração
+desta interface.
+
+## Estrutura
+
+- `src/`: interface React, sessão, contratos e integração HTTP.
+- `backend/Sprint3/`: API, serviços, repositórios, entidades, migrations e
+  arquivos estáticos publicados pela aplicação.
+- `backend/database/`: script do banco e migration SQL de referência.
+- `backend/tests/`: verificações automatizadas da API e da integração MySQL.
+- `docs/criterios-da-atividade.md`: estado dos critérios e pendências conhecidas.
+
+Não há remoto GitHub configurado. O histórico local está na branch `main`.
