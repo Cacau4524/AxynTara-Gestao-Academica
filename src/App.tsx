@@ -32,9 +32,23 @@ import LoginPage from "./auth/LoginPage";
 import { useAuth } from "./auth/AuthProvider";
 import { ApiError } from "./api/client";
 import { createStudent, deleteStudent, getStudents, updateStudent } from "./api/students";
-import { getClasses, getDisciplines, getProfessors } from "./api/catalog";
-import type { Discipline, Professor, SaveStudentRequest, SchoolClass, Student } from "./api/contracts";
+import {
+  createClass,
+  createDiscipline,
+  createProfessor,
+  deleteClass,
+  deleteDiscipline,
+  deleteProfessor,
+  getClasses,
+  getDisciplines,
+  getProfessors,
+  updateClass,
+  updateDiscipline,
+  updateProfessor,
+} from "./api/catalog";
+import type { Discipline, Professor, SaveDisciplineRequest, SaveProfessorRequest, SaveSchoolClassRequest, SaveStudentRequest, SchoolClass, Student } from "./api/contracts";
 import StudentDetails from "./students/StudentDetails";
+import CatalogEditor, { type CatalogPage, type CatalogPayload, type CatalogRecord } from "./catalog/CatalogEditor";
 import {
   activities,
   currentTerm,
@@ -107,6 +121,7 @@ const recordLabels: Record<RecordPage, { first: string; code: string; info: stri
 
 type Dialog =
   | { kind: "student"; student?: Student }
+  | { kind: "editor"; page: CatalogPage; record?: CatalogRecord }
   | { kind: "search" | "notifications" | "settings" | "help" | "profile" }
   | { kind: "record"; page: RecordPage; record: AcademicRecord }
   | { kind: "event"; event: CampusEvent };
@@ -531,7 +546,7 @@ export default function App() {
   }, [session]);
 
   useEffect(() => {
-    if (!session || page !== "professors" || session.role !== "Admin") return;
+    if (!session || (page !== "professors" && page !== "classes") || session.role !== "Admin") return;
     let current = true;
     setProfessorsLoading(true);
     setProfessorsError("");
@@ -571,7 +586,7 @@ export default function App() {
   }, [session, page]);
 
   useEffect(() => {
-    if (!session || page !== "disciplines") return;
+    if (!session || (page !== "disciplines" && !(page === "classes" && session.role === "Admin"))) return;
     let current = true;
     setDisciplinesLoading(true);
     setDisciplinesError("");
@@ -605,6 +620,25 @@ export default function App() {
     setNotice(id ? "Aluno atualizado com sucesso." : "Aluno cadastrado com sucesso.");
   }
 
+  async function saveCatalog(page: CatalogPage, payload: CatalogPayload, id?: number) {
+    if (page === "professors") {
+      const value = payload as SaveProfessorRequest;
+      const saved = id ? await updateProfessor(id, value) : await createProfessor(value);
+      setApiProfessors((current) => id ? current.map((item) => item.id === id ? saved : item) : [saved, ...current]);
+    } else if (page === "disciplines") {
+      const value = payload as SaveDisciplineRequest;
+      const saved = id ? await updateDiscipline(id, value) : await createDiscipline(value);
+      setApiDisciplines((current) => id ? current.map((item) => item.id === id ? saved : item) : [saved, ...current]);
+    } else {
+      const value = payload as SaveSchoolClassRequest;
+      const saved = id ? await updateClass(id, value) : await createClass(value);
+      setApiClasses((current) => id ? current.map((item) => item.id === id ? saved : item) : [saved, ...current]);
+    }
+    setDialog(null);
+    setUnread(true);
+    setNotice(id ? "Registro atualizado com sucesso." : "Registro criado com sucesso.");
+  }
+
   async function removeStudent(record: AcademicRecord) {
     const id = Number(record.id);
     if (!Number.isSafeInteger(id) || id <= 0) return;
@@ -615,6 +649,27 @@ export default function App() {
       setNotice("Aluno excluído com sucesso.");
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : "Não foi possível excluir o aluno.");
+    }
+  }
+
+  async function removeCatalogRecord(page: CatalogPage, record: AcademicRecord) {
+    const id = Number(record.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    if (!window.confirm(`Excluir ${record.name}? A API impedirá a operação se houver vínculos acadêmicos.`)) return;
+    try {
+      if (page === "professors") {
+        await deleteProfessor(id);
+        setApiProfessors((current) => current.filter((item) => item.id !== id));
+      } else if (page === "disciplines") {
+        await deleteDiscipline(id);
+        setApiDisciplines((current) => current.filter((item) => item.id !== id));
+      } else {
+        await deleteClass(id);
+        setApiClasses((current) => current.filter((item) => item.id !== id));
+      }
+      setNotice("Registro excluído com sucesso.");
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "Não foi possível excluir este registro.");
     }
   }
 
@@ -657,6 +712,25 @@ export default function App() {
             close={close}
           >
             <StudentForm close={close} students={allRecords.students} student={dialog.student} onSave={(value) => saveStudent(value, dialog.student?.id)} />
+          </Modal>
+        );
+      case "editor":
+        return (
+          <Modal
+            key={`${dialog.page}-${dialog.record?.id ?? "new"}`}
+            title={`${dialog.record ? "Editar" : "Novo cadastro"} · ${pages[dialog.page].title}`}
+            description="As regras de acesso e validações são aplicadas pela API."
+            icon={pages[dialog.page].icon}
+            close={close}
+          >
+            <CatalogEditor
+              page={dialog.page}
+              record={dialog.record}
+              professors={apiProfessors}
+              disciplines={apiDisciplines}
+              close={close}
+              onSave={(value) => saveCatalog(dialog.page, value, dialog.record?.id)}
+            />
           </Modal>
         );
       case "search": {
@@ -987,7 +1061,7 @@ export default function App() {
               <h1>{pageInfo.title}</h1>
               <p className="page-description">{pageInfo.description}</p>
             </div>
-            {(page === "overview" || page === "students") && session.role === "Admin" && (
+            {(page === "overview" || recordPages.includes(page as RecordPage)) && session.role === "Admin" && (
               <div className="page-actions">
                 {page === "overview" && (
                   <label className="period-control">
@@ -1006,8 +1080,8 @@ export default function App() {
                     <ChevronDown size={14} className="period-chevron" />
                   </label>
                 )}
-                <button className="primary-button" onClick={() => setDialog({ kind: "student" })}>
-                  <Plus size={17} strokeWidth={2.3} /> Novo aluno
+                <button className="primary-button" onClick={() => page === "overview" || page === "students" ? setDialog({ kind: "student" }) : setDialog({ kind: "editor", page: page as CatalogPage })}>
+                  <Plus size={17} strokeWidth={2.3} /> {page === "overview" || page === "students" ? "Novo aluno" : `Novo ${page === "professors" ? "professor" : page === "disciplines" ? "disciplina" : "turma"}`}
                 </button>
               </div>
             )}
@@ -1032,8 +1106,11 @@ export default function App() {
               onEdit={tablePage === "students" && session.role === "Admin" ? (record) => {
                 const student = apiStudents.find((item) => String(item.id) === record.id);
                 if (student) setDialog({ kind: "student", student });
+              } : tablePage !== "students" && session.role === "Admin" ? (record) => {
+                const catalogRecord = tablePage === "professors" ? apiProfessors.find((item) => String(item.id) === record.id) : tablePage === "disciplines" ? apiDisciplines.find((item) => String(item.id) === record.id) : apiClasses.find((item) => String(item.id) === record.id);
+                if (catalogRecord) setDialog({ kind: "editor", page: tablePage, record: catalogRecord });
               } : undefined}
-              onDelete={tablePage === "students" && session.role === "Admin" ? removeStudent : undefined}
+              onDelete={session.role !== "Admin" ? undefined : tablePage === "students" ? removeStudent : (record) => removeCatalogRecord(tablePage, record)}
               loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" ? disciplinesLoading : tablePage === "classes" && classesLoading}
               error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : ""}
             />
