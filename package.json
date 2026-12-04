@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "api:dev": "dotnet run --project ./backend/Sprint3/Sprint3.csproj",
+    "db:up": "docker compose up -d mysql",
     "build": "vite build",
+    "build:api": "dotnet build ./backend/Sprint3.slnx",
     "preview": "vite preview",
     "format": "oxfmt"
   },
