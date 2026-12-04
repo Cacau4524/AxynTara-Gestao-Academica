@@ -1203,6 +1203,10 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+.error-state {
+  flex-direction: column;
+  color: #ffc3a3;
+}
 
 .app-dialog {
   width: min(520px, calc(100% - 28px));

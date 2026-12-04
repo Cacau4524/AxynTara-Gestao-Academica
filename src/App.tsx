@@ -323,6 +323,7 @@ function RecordTable({
   onDelete,
   loading = false,
   error = "",
+  onRetry,
 }: {
   page: RecordPage;
   items: AcademicRecord[];
@@ -331,6 +332,7 @@ function RecordTable({
   onDelete?: (record: AcademicRecord) => void;
   loading?: boolean;
   error?: string;
+  onRetry?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -423,7 +425,10 @@ function RecordTable({
       ) : items.length === 0 && loading ? (
         <p className="empty-state" role="status">Carregando dados da API…</p>
       ) : error ? (
-        <p className="empty-state" role="alert">{error}</p>
+        <div className="empty-state error-state" role="alert">
+          <span>{error}</span>
+          {onRetry && <button className="secondary-button" onClick={onRetry}>Tentar novamente</button>}
+        </div>
       ) : (
         <p className="empty-state">
           <Search size={21} /> Nenhum registro encontrado.
@@ -522,6 +527,7 @@ export default function App() {
   const [apiGrades, setApiGrades] = useState<Grade[]>([]);
   const [gradesLoading, setGradesLoading] = useState(false);
   const [gradesError, setGradesError] = useState("");
+  const [reloadVersion, setReloadVersion] = useState(0);
   const [notice, setNotice] = useState("");
 
   const allRecords = {
@@ -583,7 +589,7 @@ export default function App() {
     return () => {
       current = false;
     };
-  }, [session]);
+  }, [session, reloadVersion]);
 
   useEffect(() => {
     if (!session || (page !== "professors" && page !== "classes") || session.role !== "Admin") return;
@@ -603,7 +609,7 @@ export default function App() {
     return () => {
       current = false;
     };
-  }, [session, page]);
+  }, [session, page, reloadVersion]);
 
   useEffect(() => {
     if (!session || (page !== "classes" && !(page === "enrollments" && session.role === "Admin"))) return;
@@ -623,7 +629,7 @@ export default function App() {
     return () => {
       current = false;
     };
-  }, [session, page]);
+  }, [session, page, reloadVersion]);
 
   useEffect(() => {
     if (!session || (page !== "enrollments" && page !== "grades")) return;
@@ -635,7 +641,7 @@ export default function App() {
       .catch((cause: unknown) => { if (current) setEnrollmentsError(cause instanceof Error ? cause.message : "Falha ao carregar matrículas."); })
       .finally(() => { if (current) setEnrollmentsLoading(false); });
     return () => { current = false; };
-  }, [session, page]);
+  }, [session, page, reloadVersion]);
 
   useEffect(() => {
     if (!session || page !== "grades") return;
@@ -647,7 +653,7 @@ export default function App() {
       .catch((cause: unknown) => { if (current) setGradesError(cause instanceof Error ? cause.message : "Falha ao carregar notas."); })
       .finally(() => { if (current) setGradesLoading(false); });
     return () => { current = false; };
-  }, [session, page]);
+  }, [session, page, reloadVersion]);
 
   useEffect(() => {
     if (!session || (page !== "disciplines" && !(page === "classes" && session.role === "Admin"))) return;
@@ -667,7 +673,7 @@ export default function App() {
     return () => {
       current = false;
     };
-  }, [session, page]);
+  }, [session, page, reloadVersion]);
 
   function navigate(next: Page) {
     setPage(next);
@@ -1253,6 +1259,7 @@ export default function App() {
               onDelete={canDeleteCurrent ? (record) => deleteAcademicRecord(tablePage, record) : undefined}
               loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" ? disciplinesLoading : tablePage === "classes" ? classesLoading : tablePage === "enrollments" ? enrollmentsLoading : tablePage === "grades" && gradesLoading}
               error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : tablePage === "enrollments" ? enrollmentsError : tablePage === "grades" ? gradesError : ""}
+              onRetry={() => setReloadVersion((version) => version + 1)}
             />
           )}
           {page === "calendar" && (
