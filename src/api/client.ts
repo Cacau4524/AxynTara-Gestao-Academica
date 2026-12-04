@@ -19,15 +19,27 @@ export class ApiError extends Error {
 }
 
 export function saveAccessToken(token: string) {
-  sessionStorage.setItem(tokenKey, token);
+  try {
+    sessionStorage.setItem(tokenKey, token);
+  } catch {
+    throw new Error("O navegador não permitiu iniciar uma sessão segura.");
+  }
 }
 
 export function readAccessToken() {
-  return sessionStorage.getItem(tokenKey);
+  try {
+    return sessionStorage.getItem(tokenKey);
+  } catch {
+    return null;
+  }
 }
 
 export function clearAccessToken() {
-  sessionStorage.removeItem(tokenKey);
+  try {
+    sessionStorage.removeItem(tokenKey);
+  } catch {
+    // A sessão em memória também deixa de ser usada após o logout.
+  }
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
