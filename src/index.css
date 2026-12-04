@@ -1099,6 +1099,15 @@
 .search-field input::placeholder {
   color: var(--subtle);
 }
+.status-filter select {
+  min-height: 36px;
+  border: 1px solid #283b4f;
+  border-radius: 8px;
+  background: #142333;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .table-scroll {
   overflow-x: auto;
 }

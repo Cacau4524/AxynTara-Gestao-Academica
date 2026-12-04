@@ -297,12 +297,13 @@ function RecordTable({
   error?: string;
 }) {
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const labels = recordLabels[page];
-  const matches = items.filter((item) =>
-    normalize(`${item.name} ${item.detail} ${item.code} ${item.information}`).includes(
-      normalize(query),
-    ),
-  );
+  const matches = items.filter((item) => {
+    const matchesQuery = normalize(`${item.name} ${item.detail} ${item.code} ${item.information}`).includes(normalize(query));
+    const matchesStatus = statusFilter === "all" || item.information === (statusFilter === "active" ? "Ativo" : "Inativo");
+    return matchesQuery && matchesStatus;
+  });
   const Icon = pages[page].icon;
 
   return (
@@ -321,6 +322,16 @@ function RecordTable({
             aria-label="Filtrar registros"
           />
         </label>
+        {(page === "students" || page === "professors") && (
+          <label className="status-filter">
+            <span className="sr-only">Filtrar por situação</span>
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="all">Todas as situações</option>
+              <option value="active">Ativos</option>
+              <option value="inactive">Inativos</option>
+            </select>
+          </label>
+        )}
       </div>
       {matches.length ? (
         <div className="table-scroll">
