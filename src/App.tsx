@@ -100,7 +100,7 @@ type Dialog =
   | { kind: "record"; page: RecordPage; record: AcademicRecord }
   | { kind: "event"; event: CampusEvent };
 
-const studentStorage = "nexa-preview-students";
+const studentStorage = "axyntara-preview-students";
 
 function loadStudents(): AcademicRecord[] {
   try {
@@ -387,7 +387,7 @@ function GlobalSearch({ results }: { results: SearchResult[] }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Ex.: Cálculo II, Alunos, ADS-04"
-          aria-label="Buscar no Nexa"
+          aria-label="Buscar no AxynTara"
           data-initial-focus
         />
       </label>
@@ -530,7 +530,7 @@ export default function App() {
         return (
           <Modal
             key="search"
-            title="Buscar no Nexa"
+            title="Buscar no AxynTara"
             description="Encontre um registro, compromisso ou seção."
             icon={Search}
             close={close}
@@ -689,16 +689,14 @@ export default function App() {
           <button
             className="brand"
             onClick={() => navigate("overview")}
-            aria-label="Nexa, visão geral"
+            aria-label="AxynTara, visão geral"
           >
             <span className="brand-mark">
-              <GraduationCap size={23} strokeWidth={1.9} />
+              <img src="/axyntara-mark.png" alt="" />
             </span>
             <span>
-              <strong>
-                Nexa<span>.</span>
-              </strong>
-              <small>Gestão acadêmica</small>
+              <strong>AxynTara</strong>
+              <small>Conhecimento em evolução</small>
             </span>
           </button>
           <button
