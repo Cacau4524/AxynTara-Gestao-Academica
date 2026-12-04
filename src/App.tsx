@@ -9,6 +9,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleHelp,
   Clock3,
@@ -298,6 +299,8 @@ function RecordTable({
 }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(0);
+  const pageSize = 8;
   const labels = recordLabels[page];
   const matches = items.filter((item) => {
     const matchesQuery = normalize(`${item.name} ${item.detail} ${item.code} ${item.information}`).includes(normalize(query));
@@ -305,6 +308,10 @@ function RecordTable({
     return matchesQuery && matchesStatus;
   });
   const Icon = pages[page].icon;
+  const pageCount = Math.ceil(matches.length / pageSize);
+  const visibleItems = matches.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+
+  useEffect(() => setCurrentPage(0), [query, statusFilter, page]);
 
   return (
     <section className="surface records">
@@ -347,7 +354,7 @@ function RecordTable({
               </tr>
             </thead>
             <tbody>
-              {matches.map((item) => (
+              {visibleItems.map((item) => (
                 <tr key={item.id}>
                   <td>
                     <div className="record-cell">
@@ -386,6 +393,16 @@ function RecordTable({
         <p className="empty-state">
           <Search size={21} /> Nenhum registro encontrado.
         </p>
+      )}
+      {pageCount > 1 && (
+        <div className="table-pagination" aria-label="Paginação de registros">
+          <span>{currentPage * pageSize + 1}–{Math.min((currentPage + 1) * pageSize, matches.length)} de {matches.length}</span>
+          <div>
+            <button className="icon-button" disabled={currentPage === 0} onClick={() => setCurrentPage((value) => value - 1)} aria-label="Página anterior"><ChevronLeft size={17} /></button>
+            <span>Página {currentPage + 1} de {pageCount}</span>
+            <button className="icon-button" disabled={currentPage >= pageCount - 1} onClick={() => setCurrentPage((value) => value + 1)} aria-label="Próxima página"><ChevronRight size={17} /></button>
+          </div>
+        </div>
       )}
     </section>
   );
