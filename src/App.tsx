@@ -12,6 +12,7 @@ import {
   ChevronRight,
   CircleHelp,
   ClipboardList,
+  Download,
   GraduationCap,
   LayoutDashboard,
   Layers3,
@@ -350,6 +351,26 @@ function RecordTable({
 
   useEffect(() => setCurrentPage(0), [query, statusFilter, page]);
 
+  function exportCsv() {
+    const rows = [
+      [labels.first, "Detalhes", labels.code, labels.info],
+      ...matches.map((item) => [item.name, item.detail, item.code, item.information]),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map((cell) => {
+      const normalized = String(cell).replace(/[\r\n]+/g, " ");
+      const safe = /^[\t ]*[=+\-@]/.test(normalized) ? `'${normalized}` : normalized;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }).join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `axyntara-${page}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <section className="surface records">
       <div className="records-toolbar">
@@ -376,6 +397,9 @@ function RecordTable({
             </select>
           </label>
         )}
+        <button className="secondary-button export-button" type="button" onClick={exportCsv} disabled={!matches.length}>
+          <Download size={15} /> Exportar CSV
+        </button>
       </div>
       {matches.length ? (
         <div className="table-scroll">
