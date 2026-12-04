@@ -29,8 +29,8 @@ import LoginPage from "./auth/LoginPage";
 import { useAuth } from "./auth/AuthProvider";
 import { ApiError } from "./api/client";
 import { createStudent, getStudents } from "./api/students";
-import { getDisciplines, getProfessors } from "./api/catalog";
-import type { Discipline, Professor, SaveStudentRequest, Student } from "./api/contracts";
+import { getClasses, getDisciplines, getProfessors } from "./api/catalog";
+import type { Discipline, Professor, SaveStudentRequest, SchoolClass, Student } from "./api/contracts";
 import {
   activities,
   currentTerm,
@@ -438,6 +438,9 @@ export default function App() {
   const [apiDisciplines, setApiDisciplines] = useState<Discipline[]>([]);
   const [disciplinesLoading, setDisciplinesLoading] = useState(false);
   const [disciplinesError, setDisciplinesError] = useState("");
+  const [apiClasses, setApiClasses] = useState<SchoolClass[]>([]);
+  const [classesLoading, setClassesLoading] = useState(false);
+  const [classesError, setClassesError] = useState("");
   const [notice, setNotice] = useState("");
 
   const allRecords = {
@@ -456,6 +459,13 @@ export default function App() {
       detail: item.description ?? "Sem descrição cadastrada",
       code: item.code,
       information: "Componente curricular",
+    })),
+    classes: apiClasses.map((item) => ({
+      id: String(item.id),
+      name: item.name,
+      detail: item.professorName,
+      code: `TUR-${item.id}`,
+      information: `${item.disciplineName} · ${item.academicYear}`,
     })),
   };
   const latest: Activity[] = activities;
@@ -494,6 +504,26 @@ export default function App() {
       })
       .finally(() => {
         if (current) setProfessorsLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [session, page]);
+
+  useEffect(() => {
+    if (!session || page !== "classes") return;
+    let current = true;
+    setClassesLoading(true);
+    setClassesError("");
+    getClasses()
+      .then((items) => {
+        if (current) setApiClasses(items);
+      })
+      .catch((cause: unknown) => {
+        if (current) setClassesError(cause instanceof Error ? cause.message : "Falha ao carregar turmas.");
+      })
+      .finally(() => {
+        if (current) setClassesLoading(false);
       });
     return () => {
       current = false;
@@ -942,8 +972,8 @@ export default function App() {
               page={tablePage}
               items={allRecords[tablePage]}
               onRecord={(record) => setDialog({ kind: "record", page: tablePage, record })}
-              loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" && disciplinesLoading}
-              error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : ""}
+              loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" ? disciplinesLoading : tablePage === "classes" && classesLoading}
+              error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : ""}
             />
           )}
           {page === "calendar" && (
