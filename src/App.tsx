@@ -1,0 +1,919 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Activity as ActivityIcon,
+  ArrowRight,
+  ArrowUpRight,
+  Bell,
+  BookOpen,
+  Building2,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleHelp,
+  Clock3,
+  GraduationCap,
+  LayoutDashboard,
+  Layers3,
+  Menu,
+  Plus,
+  Search,
+  Settings2,
+  UserRound,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import Dashboard, { ActivityList, ScheduleList } from "./Dashboard";
+import {
+  activities,
+  currentTerm,
+  normalize,
+  records,
+  schedule,
+  terms,
+  type AcademicRecord,
+  type Activity,
+  type CampusEvent,
+  type RecordPage,
+  type Term,
+} from "./academic-data";
+
+type Page = "overview" | RecordPage | "calendar" | "activities";
+
+const pages: Record<Page, { title: string; description: string; icon: LucideIcon }> = {
+  overview: {
+    title: "Visão geral",
+    description: "Acompanhe matrículas, desempenho e a rotina do seu campus.",
+    icon: LayoutDashboard,
+  },
+  students: {
+    title: "Alunos",
+    description: "Consulte os registros e cadastre novos alunos.",
+    icon: UsersRound,
+  },
+  professors: {
+    title: "Professores",
+    description: "Consulte o corpo docente e suas disciplinas.",
+    icon: GraduationCap,
+  },
+  disciplines: {
+    title: "Disciplinas",
+    description: "Consulte os componentes da grade acadêmica.",
+    icon: BookOpen,
+  },
+  classes: {
+    title: "Turmas",
+    description: "Consulte os horários e os responsáveis por cada turma.",
+    icon: Layers3,
+  },
+  calendar: {
+    title: "Calendário",
+    description: "Confira as aulas e os compromissos do campus.",
+    icon: CalendarDays,
+  },
+  activities: {
+    title: "Atividades",
+    description: "Acompanhe as últimas movimentações acadêmicas.",
+    icon: ActivityIcon,
+  },
+};
+
+const mainPages = [
+  "overview",
+  "students",
+  "professors",
+  "disciplines",
+  "classes",
+  "calendar",
+] as const;
+const recordPages = ["students", "professors", "disciplines", "classes"] as const;
+const recordLabels: Record<RecordPage, { first: string; code: string; info: string }> = {
+  students: { first: "Aluno", code: "Matrícula", info: "Curso" },
+  professors: { first: "Professor", code: "Registro", info: "Disciplina" },
+  disciplines: { first: "Disciplina", code: "Código", info: "Carga horária" },
+  classes: { first: "Turma", code: "Código", info: "Turno" },
+};
+
+type Dialog =
+  | { kind: "student" | "search" | "notifications" | "settings" | "help" | "profile" }
+  | { kind: "record"; page: RecordPage; record: AcademicRecord }
+  | { kind: "event"; event: CampusEvent };
+
+const studentStorage = "nexa-preview-students";
+
+function loadStudents(): AcademicRecord[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(studentStorage) ?? "[]");
+    if (Array.isArray(saved)) {
+      return saved.filter(
+        (item) =>
+          item &&
+          ["id", "name", "detail", "code", "information"].every(
+            (key) => typeof item[key] === "string",
+          ),
+      );
+    }
+  } catch {
+    // The demo can run without browser storage.
+  }
+  return [];
+}
+
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
+function Modal({
+  title,
+  description,
+  icon: Icon,
+  close,
+  children,
+}: {
+  title: string;
+  description?: string;
+  icon: LucideIcon;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const element = ref.current;
+    element?.showModal();
+    element?.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
+    return () => element?.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="app-dialog"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div className="dialog-content">
+        <div className="dialog-head">
+          <span className="tone-icon" data-tone="cyan">
+            <Icon size={20} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId}>{title}</h2>
+            {description && <p>{description}</p>}
+          </div>
+          <button className="icon-button" onClick={close} aria-label="Fechar janela">
+            <X size={20} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function StudentForm({
+  close,
+  students,
+  onSave,
+}: {
+  close: () => void;
+  students: AcademicRecord[];
+  onSave: (student: AcademicRecord) => void;
+}) {
+  const [error, setError] = useState("");
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const field = (key: string) => String(values.get(key) ?? "").trim();
+    const name = field("name");
+    const code = field("code");
+    if (name.length < 2 || code.length < 2) {
+      setError("Informe um nome e uma matrícula válidos.");
+      return;
+    }
+    if (students.some((student) => normalize(student.code) === normalize(code))) {
+      setError("Já existe um aluno com essa matrícula.");
+      return;
+    }
+    onSave({
+      id: `local-${code}`,
+      name,
+      detail: field("email"),
+      code,
+      information: field("course"),
+    });
+  }
+
+  return (
+    <form className="student-form" onSubmit={submit}>
+      <label>
+        Nome completo
+        <input
+          name="name"
+          required
+          minLength={2}
+          maxLength={160}
+          placeholder="Ex.: Ana Beatriz Lima"
+          data-initial-focus
+        />
+      </label>
+      <label>
+        E-mail
+        <input name="email" type="email" required maxLength={254} placeholder="ana@example.com" />
+      </label>
+      <div className="form-row">
+        <label>
+          Matrícula
+          <input name="code" required minLength={2} maxLength={32} placeholder="2026-0150" />
+        </label>
+        <label>
+          Curso
+          <select name="course" defaultValue="" required>
+            <option value="" disabled>
+              Selecione um curso
+            </option>
+            <option>Administração</option>
+            <option>Análise e Desenvolvimento de Sistemas</option>
+            <option>Design Digital</option>
+            <option>Engenharia de Software</option>
+          </select>
+        </label>
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialog-actions">
+        <button type="button" className="secondary-button" onClick={close}>
+          Cancelar
+        </button>
+        <button type="submit" className="primary-button">
+          <Plus size={17} /> Cadastrar aluno
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function RecordTable({
+  page,
+  items,
+  onRecord,
+}: {
+  page: RecordPage;
+  items: AcademicRecord[];
+  onRecord: (record: AcademicRecord) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const labels = recordLabels[page];
+  const matches = items.filter((item) =>
+    normalize(`${item.name} ${item.detail} ${item.code} ${item.information}`).includes(
+      normalize(query),
+    ),
+  );
+  const Icon = pages[page].icon;
+
+  return (
+    <section className="surface records">
+      <div className="records-toolbar">
+        <div>
+          <h2>Registros acadêmicos</h2>
+          <p>
+            {matches.length} {matches.length === 1 ? "registro" : "registros"} na demonstração
+          </p>
+        </div>
+        <label className="search-field">
+          <Search size={17} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Filtrar registros..."
+            aria-label="Filtrar registros"
+          />
+        </label>
+      </div>
+      {matches.length ? (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{labels.first}</th>
+                <th scope="col">{labels.code}</th>
+                <th scope="col">{labels.info}</th>
+                <th scope="col">
+                  <span className="sr-only">Detalhes</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {matches.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <div className="record-cell">
+                      <span className="tone-icon" data-tone="cyan">
+                        <Icon size={16} />
+                      </span>
+                      <span>
+                        <strong>{item.name}</strong>
+                        <small>{item.detail}</small>
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span className="record-code">{item.code}</span>
+                  </td>
+                  <td>{item.information}</td>
+                  <td>
+                    <button
+                      className="icon-button"
+                      onClick={() => onRecord(item)}
+                      aria-label={`Ver detalhes de ${item.name}`}
+                    >
+                      <ArrowUpRight size={17} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="empty-state">
+          <Search size={21} /> Nenhum registro encontrado.
+        </p>
+      )}
+    </section>
+  );
+}
+
+type SearchResult = {
+  id: string;
+  title: string;
+  detail: string;
+  icon: LucideIcon;
+  select: () => void;
+};
+
+function GlobalSearch({ results }: { results: SearchResult[] }) {
+  const [query, setQuery] = useState("");
+  const q = normalize(query);
+  const matches = q
+    ? results
+        .filter((result) => normalize(`${result.title} ${result.detail}`).includes(q))
+        .slice(0, 9)
+    : results.slice(0, mainPages.length);
+
+  return (
+    <div className="global-search">
+      <label className="search-field">
+        <Search size={18} />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Ex.: Cálculo II, Alunos, ADS-04"
+          aria-label="Buscar no Nexa"
+          data-initial-focus
+        />
+      </label>
+      <p className="nav-caption">{q ? "Resultados" : "Acesso rápido"}</p>
+      {matches.length ? (
+        <ul>
+          {matches.map(({ id, title, detail, icon: Icon, select }) => (
+            <li key={id}>
+              <button onClick={select}>
+                <span className="tone-icon" data-tone="cyan">
+                  <Icon size={16} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong>{title}</strong>
+                  <small>{detail}</small>
+                </span>
+                <ArrowRight size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty-state">Nenhum resultado para “{query}”.</p>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  const [page, setPage] = useState<Page>("overview");
+  const [term, setTerm] = useState<Term>(currentTerm);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [unread, setUnread] = useState(true);
+  const [localStudents, setLocalStudents] = useState(loadStudents);
+  const [notice, setNotice] = useState("");
+
+  const allRecords = { ...records, students: [...localStudents, ...records.students] };
+  const latest: Activity[] = [
+    ...localStudents.map((student): Activity => ({
+      id: student.id,
+      initials: initials(student.name),
+      name: student.name,
+      detail: `Novo cadastro · ${student.information}`,
+      time: "Local",
+      tone: "cyan",
+    })),
+    ...activities,
+  ];
+
+  function navigate(next: Page) {
+    setPage(next);
+    setDialog(null);
+    setMenuOpen(false);
+    window.scrollTo(0, 0);
+  }
+
+  function saveStudent(student: AcademicRecord) {
+    const next = [student, ...localStudents];
+    let stored = true;
+    try {
+      localStorage.setItem(studentStorage, JSON.stringify(next));
+    } catch {
+      stored = false;
+    }
+    setLocalStudents(next);
+    setDialog(null);
+    setUnread(true);
+    setNotice(
+      stored ? "Aluno cadastrado neste navegador." : "Aluno adicionado apenas nesta sessão.",
+    );
+  }
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        setMenuOpen(false);
+        setDialog((current) => current ?? { kind: "search" });
+      }
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 4200);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const close = () => setDialog(null);
+  const openEvent = (event: CampusEvent) => setDialog({ kind: "event", event });
+  const pageInfo = pages[page];
+  const tablePage =
+    page !== "overview" && page !== "calendar" && page !== "activities" ? page : null;
+
+  function renderDialog() {
+    if (!dialog) return null;
+    switch (dialog.kind) {
+      case "student":
+        return (
+          <Modal
+            key="student"
+            title="Novo aluno"
+            description="Este cadastro será salvo apenas neste navegador."
+            icon={UsersRound}
+            close={close}
+          >
+            <StudentForm close={close} students={allRecords.students} onSave={saveStudent} />
+          </Modal>
+        );
+      case "search": {
+        const results: SearchResult[] = [
+          ...mainPages.map((id) => ({
+            id,
+            title: pages[id].title,
+            detail: "Seção do painel",
+            icon: pages[id].icon,
+            select: () => navigate(id),
+          })),
+          ...recordPages.flatMap((module) =>
+            allRecords[module].map((record) => ({
+              id: record.id,
+              title: record.name,
+              detail: `${record.code} · ${record.information}`,
+              icon: pages[module].icon,
+              select: () => setDialog({ kind: "record", page: module, record }),
+            })),
+          ),
+          ...schedule.map((event) => ({
+            id: event.time,
+            title: event.title,
+            detail: `${event.type} · ${event.time} · ${event.room}`,
+            icon: CalendarDays,
+            select: () => openEvent(event),
+          })),
+        ];
+        return (
+          <Modal
+            key="search"
+            title="Buscar no Nexa"
+            description="Encontre um registro, compromisso ou seção."
+            icon={Search}
+            close={close}
+          >
+            <GlobalSearch results={results} />
+          </Modal>
+        );
+      }
+      case "notifications":
+        return (
+          <Modal
+            key="notifications"
+            title="Notificações"
+            description="Últimas atualizações do campus."
+            icon={Bell}
+            close={close}
+          >
+            <ActivityList items={latest.slice(0, 5)} />
+            <div className="dialog-actions">
+              <button className="secondary-button" onClick={() => navigate("activities")}>
+                Ver todas as atividades <ArrowRight size={15} />
+              </button>
+            </div>
+          </Modal>
+        );
+      case "profile":
+        return (
+          <Modal
+            key="profile"
+            title="André Martins"
+            description="Perfil de demonstração · Administrador"
+            icon={UserRound}
+            close={close}
+          >
+            <div className="dialog-note">
+              <Building2 size={18} />
+              <div>
+                <strong>Campus Central</strong>
+                <p>Os registros exibidos neste ambiente são ilustrativos.</p>
+              </div>
+            </div>
+          </Modal>
+        );
+      case "settings":
+        return (
+          <Modal
+            key="settings"
+            title="Configurações"
+            description="Preferências deste painel."
+            icon={Settings2}
+            close={close}
+          >
+            <div className="dialog-note">
+              <CalendarDays size={18} />
+              <div className="min-w-0 flex-1">
+                <strong>Período de análise</strong>
+                <p>{terms[term].label}</p>
+              </div>
+            </div>
+            <p className="dialog-copy">
+              Para comparar os indicadores de outro semestre, altere o período na Visão geral.
+            </p>
+            <div className="dialog-actions">
+              <button className="secondary-button" onClick={() => navigate("overview")}>
+                Ir para a Visão geral <ArrowRight size={15} />
+              </button>
+            </div>
+          </Modal>
+        );
+      case "help":
+        return (
+          <Modal
+            key="help"
+            title="Central de ajuda"
+            description="Encontre o que você precisa no painel."
+            icon={CircleHelp}
+            close={close}
+          >
+            <div className="dialog-note">
+              <Search size={18} />
+              <div>
+                <strong>Busca rápida</strong>
+                <p>Use Ctrl + K ou ⌘ + K para abrir a busca de qualquer seção.</p>
+              </div>
+            </div>
+            <div className="dialog-note">
+              <CalendarDays size={18} />
+              <div>
+                <strong>Comparar semestres</strong>
+                <p>Selecione um período na Visão geral para atualizar os gráficos e indicadores.</p>
+              </div>
+            </div>
+          </Modal>
+        );
+      case "record": {
+        const { record, page: module } = dialog;
+        return (
+          <Modal
+            key="record"
+            title={record.name}
+            description={record.detail}
+            icon={pages[module].icon}
+            close={close}
+          >
+            <dl className="detail-list">
+              <div>
+                <dt>{recordLabels[module].code}</dt>
+                <dd>{record.code}</dd>
+              </div>
+              <div>
+                <dt>{recordLabels[module].info}</dt>
+                <dd>{record.information}</dd>
+              </div>
+            </dl>
+          </Modal>
+        );
+      }
+      case "event":
+        return (
+          <Modal
+            key="event"
+            title={dialog.event.title}
+            description={`${dialog.event.type} · Campus Central`}
+            icon={CalendarDays}
+            close={close}
+          >
+            <dl className="detail-list">
+              <div>
+                <dt>Horário</dt>
+                <dd>{dialog.event.time}</dd>
+              </div>
+              <div>
+                <dt>Local</dt>
+                <dd>{dialog.event.room}</dd>
+              </div>
+            </dl>
+          </Modal>
+        );
+    }
+  }
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      {menuOpen && (
+        <button
+          className="menu-overlay"
+          aria-label="Fechar menu"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+      <aside className={`sidebar ${menuOpen ? "is-open" : ""}`} id="menu-principal">
+        <div className="sidebar-head">
+          <button
+            className="brand"
+            onClick={() => navigate("overview")}
+            aria-label="Nexa, visão geral"
+          >
+            <span className="brand-mark">
+              <GraduationCap size={23} strokeWidth={1.9} />
+            </span>
+            <span>
+              <strong>
+                Nexa<span>.</span>
+              </strong>
+              <small>Gestão acadêmica</small>
+            </span>
+          </button>
+          <button
+            className="icon-button close-menu"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Fechar menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="campus-card">
+          <span className="campus-icon">
+            <Building2 size={17} strokeWidth={1.7} />
+          </span>
+          <div>
+            <strong>Campus Central</strong>
+            <span>Painel institucional</span>
+          </div>
+        </div>
+
+        <nav aria-label="Navegação principal">
+          <p className="nav-caption">Espaço de trabalho</p>
+          {mainPages.map((item) => {
+            const { icon: Icon, title } = pages[item];
+            return (
+              <button
+                key={item}
+                className="nav-item"
+                aria-current={page === item ? "page" : undefined}
+                onClick={() => navigate(item)}
+              >
+                <Icon size={18} strokeWidth={1.75} />
+                <span>{title}</span>
+                {page === item && <ChevronRight className="nav-arrow" size={14} />}
+              </button>
+            );
+          })}
+        </nav>
+
+        <nav className="sidebar-system" aria-label="Sistema">
+          <p className="nav-caption">Sistema</p>
+          <button className="nav-item" onClick={() => setDialog({ kind: "settings" })}>
+            <Settings2 size={18} strokeWidth={1.75} />
+            <span>Configurações</span>
+          </button>
+          <button className="nav-item" onClick={() => setDialog({ kind: "help" })}>
+            <CircleHelp size={18} strokeWidth={1.75} />
+            <span>Central de ajuda</span>
+          </button>
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="demo-panel">
+            <span className="demo-dot" />
+            <div>
+              <strong>Modo demonstração</strong>
+              <small>Dados acadêmicos de exemplo</small>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div className="main-shell">
+        <header className="topbar">
+          <button
+            className="icon-button menu-button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Abrir menu"
+            aria-expanded={menuOpen}
+            aria-controls="menu-principal"
+          >
+            <Menu size={21} />
+          </button>
+          <div className="breadcrumbs">
+            <span>Gestão acadêmica</span>
+            <ChevronRight size={14} />
+            <strong>{pageInfo.title}</strong>
+          </div>
+          <div className="topbar-actions">
+            <button
+              className="search-trigger"
+              onClick={() => setDialog({ kind: "search" })}
+              aria-label="Abrir busca"
+              aria-keyshortcuts="Control+K Meta+K"
+            >
+              <Search size={17} />
+              <span>Buscar no painel...</span>
+              <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>
+            </button>
+            <button
+              className="icon-button notification-button"
+              onClick={() => {
+                setUnread(false);
+                setDialog({ kind: "notifications" });
+              }}
+              aria-label={unread ? "Notificações com novas atividades" : "Notificações"}
+            >
+              <Bell size={19} strokeWidth={1.75} />
+              {unread && <i />}
+            </button>
+            <span className="topbar-divider" />
+            <button
+              className="profile-button"
+              onClick={() => setDialog({ kind: "profile" })}
+              aria-label="Perfil de André Martins"
+            >
+              <span className="profile-avatar">AM</span>
+              <span className="profile-copy">
+                <strong>André Martins</strong>
+                <small>Administrador</small>
+              </span>
+              <ChevronDown className="profile-chevron" size={14} />
+            </button>
+          </div>
+        </header>
+
+        <main className="content" id="conteudo" tabIndex={-1}>
+          <div className="page-heading">
+            <div>
+              <p className="page-eyebrow">Painel acadêmico</p>
+              <h1>{pageInfo.title}</h1>
+              <p className="page-description">{pageInfo.description}</p>
+            </div>
+            {(page === "overview" || page === "students") && (
+              <div className="page-actions">
+                {page === "overview" && (
+                  <label className="period-control">
+                    <CalendarDays size={17} />
+                    <select
+                      value={term}
+                      aria-label="Período de análise"
+                      onChange={(event) => setTerm(event.target.value as Term)}
+                    >
+                      {(Object.keys(terms) as Term[]).map((option) => (
+                        <option key={option} value={option}>
+                          {terms[option].label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={14} className="period-chevron" />
+                  </label>
+                )}
+                <button className="primary-button" onClick={() => setDialog({ kind: "student" })}>
+                  <Plus size={17} strokeWidth={2.3} /> Novo aluno
+                </button>
+              </div>
+            )}
+          </div>
+
+          {page === "overview" && (
+            <Dashboard
+              term={term}
+              studentCount={localStudents.length}
+              activity={latest}
+              onActivities={() => navigate("activities")}
+              onCalendar={() => navigate("calendar")}
+              onEvent={openEvent}
+            />
+          )}
+          {tablePage && (
+            <RecordTable
+              key={tablePage}
+              page={tablePage}
+              items={allRecords[tablePage]}
+              onRecord={(record) => setDialog({ kind: "record", page: tablePage, record })}
+            />
+          )}
+          {page === "calendar" && (
+            <section className="surface list-panel subpage-panel">
+              <div className="panel-head">
+                <div>
+                  <h2>Agenda de hoje</h2>
+                  <p>Programação de exemplo · Campus Central</p>
+                </div>
+                <span className="tone-icon" data-tone="cyan">
+                  <Clock3 size={18} />
+                </span>
+              </div>
+              <ScheduleList onEvent={openEvent} />
+            </section>
+          )}
+          {page === "activities" && (
+            <section className="surface list-panel subpage-panel">
+              <div className="panel-head">
+                <div>
+                  <h2>Histórico recente</h2>
+                  <p>Cadastros e atualizações acadêmicas</p>
+                </div>
+                <span className="tone-icon" data-tone="cyan">
+                  <ActivityIcon size={18} />
+                </span>
+              </div>
+              <ActivityList items={latest} />
+            </section>
+          )}
+        </main>
+      </div>
+
+      {renderDialog()}
+      {notice && (
+        <div className="toast" role="status">
+          <span className="tone-icon" data-tone="cyan">
+            <Check size={17} />
+          </span>
+          {notice}
+          <button
+            className="icon-button"
+            onClick={() => setNotice("")}
+            aria-label="Dispensar mensagem"
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
