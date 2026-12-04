@@ -29,8 +29,8 @@ import LoginPage from "./auth/LoginPage";
 import { useAuth } from "./auth/AuthProvider";
 import { ApiError } from "./api/client";
 import { createStudent, getStudents } from "./api/students";
-import { getProfessors } from "./api/catalog";
-import type { Professor, SaveStudentRequest, Student } from "./api/contracts";
+import { getDisciplines, getProfessors } from "./api/catalog";
+import type { Discipline, Professor, SaveStudentRequest, Student } from "./api/contracts";
 import {
   activities,
   currentTerm,
@@ -435,6 +435,9 @@ export default function App() {
   const [apiProfessors, setApiProfessors] = useState<Professor[]>([]);
   const [professorsLoading, setProfessorsLoading] = useState(false);
   const [professorsError, setProfessorsError] = useState("");
+  const [apiDisciplines, setApiDisciplines] = useState<Discipline[]>([]);
+  const [disciplinesLoading, setDisciplinesLoading] = useState(false);
+  const [disciplinesError, setDisciplinesError] = useState("");
   const [notice, setNotice] = useState("");
 
   const allRecords = {
@@ -446,6 +449,13 @@ export default function App() {
       detail: item.email,
       code: item.staffNumber,
       information: item.isActive ? "Ativo" : "Inativo",
+    })),
+    disciplines: apiDisciplines.map((item) => ({
+      id: String(item.id),
+      name: item.name,
+      detail: item.description ?? "Sem descrição cadastrada",
+      code: item.code,
+      information: "Componente curricular",
     })),
   };
   const latest: Activity[] = activities;
@@ -484,6 +494,26 @@ export default function App() {
       })
       .finally(() => {
         if (current) setProfessorsLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [session, page]);
+
+  useEffect(() => {
+    if (!session || page !== "disciplines") return;
+    let current = true;
+    setDisciplinesLoading(true);
+    setDisciplinesError("");
+    getDisciplines()
+      .then((items) => {
+        if (current) setApiDisciplines(items);
+      })
+      .catch((cause: unknown) => {
+        if (current) setDisciplinesError(cause instanceof Error ? cause.message : "Falha ao carregar disciplinas.");
+      })
+      .finally(() => {
+        if (current) setDisciplinesLoading(false);
       });
     return () => {
       current = false;
@@ -912,8 +942,8 @@ export default function App() {
               page={tablePage}
               items={allRecords[tablePage]}
               onRecord={(record) => setDialog({ kind: "record", page: tablePage, record })}
-              loading={tablePage === "students" ? studentsLoading : tablePage === "professors" && professorsLoading}
-              error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : ""}
+              loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" && disciplinesLoading}
+              error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : ""}
             />
           )}
           {page === "calendar" && (
