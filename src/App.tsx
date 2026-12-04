@@ -25,6 +25,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Dashboard, { ActivityList, ScheduleList } from "./Dashboard";
+import LoginPage from "./auth/LoginPage";
+import { useAuth } from "./auth/AuthProvider";
 import {
   activities,
   currentTerm,
@@ -417,6 +419,7 @@ function GlobalSearch({ results }: { results: SearchResult[] }) {
 }
 
 export default function App() {
+  const { session, signIn } = useAuth();
   const [page, setPage] = useState<Page>("overview");
   const [term, setTerm] = useState<Term>(currentTerm);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -560,8 +563,8 @@ export default function App() {
         return (
           <Modal
             key="profile"
-            title="André Martins"
-            description="Perfil de demonstração · Administrador"
+            title={session?.email ?? "Perfil"}
+            description={`Sessão autenticada · ${session?.role === "Admin" ? "Administrador" : "Professor"}`}
             icon={UserRound}
             close={close}
           >
@@ -671,6 +674,8 @@ export default function App() {
         );
     }
   }
+
+  if (!session) return <LoginPage onLogin={signIn} />;
 
   return (
     <div className="app-shell">
@@ -802,12 +807,12 @@ export default function App() {
             <button
               className="profile-button"
               onClick={() => setDialog({ kind: "profile" })}
-              aria-label="Perfil de André Martins"
+              aria-label={`Perfil de ${session.email}`}
             >
               <span className="profile-avatar">AM</span>
               <span className="profile-copy">
-                <strong>André Martins</strong>
-                <small>Administrador</small>
+                <strong>{session.email}</strong>
+                <small>{session.role === "Admin" ? "Administrador" : "Professor"}</small>
               </span>
               <ChevronDown className="profile-chevron" size={14} />
             </button>
