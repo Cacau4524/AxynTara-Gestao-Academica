@@ -34,7 +34,7 @@ public sealed class DashboardController(ApplicationDbContext database) : Control
             ? null
             : Math.Round(await gradeQuery.AverageAsync(grade => grade.Value, cancellationToken), 2);
 
-        var professorCount = professorId.HasValue
+        int? professorCount = professorId.HasValue
             ? null
             : await database.Professors.AsNoTracking().CountAsync(professor => professor.IsActive, cancellationToken);
 

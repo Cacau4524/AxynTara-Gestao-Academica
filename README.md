@@ -27,7 +27,7 @@ Na raiz do repositório, restaure os pacotes e aplique as migrations antes de
 iniciar a API:
 
 ```powershell
-dotnet tool restore --tool-manifest .\backend\dotnet-tools.json
+dotnet tool restore
 dotnet restore .\backend\Sprint3.slnx
 dotnet ef database update --project .\backend\Sprint3\Sprint3.csproj --startup-project .\backend\Sprint3\Sprint3.csproj
 dotnet run --project .\backend\Sprint3\Sprint3.csproj
