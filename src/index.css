@@ -1329,6 +1329,31 @@
   color: var(--text);
   font-weight: 650;
 }
+.student-average {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 15px;
+  border: 1px solid #2c4358;
+  border-radius: 8px;
+  background: #182c3d;
+  padding: 12px;
+  color: var(--brand-cyan);
+}
+.student-average strong {
+  color: var(--text);
+}
+.student-average p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.spin {
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 .global-search .nav-caption {
   margin: 16px 0 7px;
 }

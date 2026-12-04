@@ -33,6 +33,7 @@ import { ApiError } from "./api/client";
 import { createStudent, deleteStudent, getStudents, updateStudent } from "./api/students";
 import { getClasses, getDisciplines, getProfessors } from "./api/catalog";
 import type { Discipline, Professor, SaveStudentRequest, SchoolClass, Student } from "./api/contracts";
+import StudentDetails from "./students/StudentDetails";
 import {
   activities,
   currentTerm,
@@ -777,6 +778,9 @@ export default function App() {
                 <dd>{record.information}</dd>
               </div>
             </dl>
+            {module === "students" && Number.isSafeInteger(Number(record.id)) && Number(record.id) > 0 && (
+              <StudentDetails id={Number(record.id)} />
+            )}
           </Modal>
         );
       }
