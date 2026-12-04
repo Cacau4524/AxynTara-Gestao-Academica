@@ -13,10 +13,12 @@ import {
   ChevronRight,
   CircleHelp,
   Clock3,
+  ClipboardList,
   GraduationCap,
   LayoutDashboard,
   Layers3,
   Menu,
+  NotebookPen,
   Pencil,
   Plus,
   Search,
@@ -47,8 +49,11 @@ import {
   updateProfessor,
 } from "./api/catalog";
 import type { Discipline, Professor, SaveDisciplineRequest, SaveProfessorRequest, SaveSchoolClassRequest, SaveStudentRequest, SchoolClass, Student } from "./api/contracts";
+import { createEnrollment, createGrade, deleteEnrollment, deleteGrade, getEnrollments, getGrades, updateGrade } from "./api/academic";
+import type { Enrollment, Grade, SaveEnrollmentRequest, SaveGradeRequest } from "./api/contracts";
 import StudentDetails from "./students/StudentDetails";
 import CatalogEditor, { type CatalogPage, type CatalogPayload, type CatalogRecord } from "./catalog/CatalogEditor";
+import AcademicEditor from "./academic/AcademicEditor";
 import {
   activities,
   currentTerm,
@@ -91,6 +96,16 @@ const pages: Record<Page, { title: string; description: string; icon: LucideIcon
     description: "Consulte os horários e os responsáveis por cada turma.",
     icon: Layers3,
   },
+  enrollments: {
+    title: "Matrículas",
+    description: "Gerencie os vínculos entre alunos e turmas.",
+    icon: ClipboardList,
+  },
+  grades: {
+    title: "Notas",
+    description: "Consulte e atualize o desempenho acadêmico.",
+    icon: NotebookPen,
+  },
   calendar: {
     title: "Calendário",
     description: "Confira as aulas e os compromissos do campus.",
@@ -109,19 +124,24 @@ const mainPages = [
   "professors",
   "disciplines",
   "classes",
+  "enrollments",
+  "grades",
   "calendar",
 ] as const;
-const recordPages = ["students", "professors", "disciplines", "classes"] as const;
+const recordPages = ["students", "professors", "disciplines", "classes", "enrollments", "grades"] as const;
 const recordLabels: Record<RecordPage, { first: string; code: string; info: string }> = {
   students: { first: "Aluno", code: "Matrícula", info: "Curso" },
   professors: { first: "Professor", code: "Registro", info: "Disciplina" },
   disciplines: { first: "Disciplina", code: "Código", info: "Carga horária" },
   classes: { first: "Turma", code: "Código", info: "Turno" },
+  enrollments: { first: "Aluno", code: "Matrícula", info: "Turma" },
+  grades: { first: "Aluno", code: "Avaliação", info: "Nota" },
 };
 
 type Dialog =
   | { kind: "student"; student?: Student }
   | { kind: "editor"; page: CatalogPage; record?: CatalogRecord }
+  | { kind: "academic"; page: "enrollments" | "grades"; record?: Enrollment | Grade }
   | { kind: "search" | "notifications" | "settings" | "help" | "profile" }
   | { kind: "record"; page: RecordPage; record: AcademicRecord }
   | { kind: "event"; event: CampusEvent };
@@ -496,6 +516,12 @@ export default function App() {
   const [apiClasses, setApiClasses] = useState<SchoolClass[]>([]);
   const [classesLoading, setClassesLoading] = useState(false);
   const [classesError, setClassesError] = useState("");
+  const [apiEnrollments, setApiEnrollments] = useState<Enrollment[]>([]);
+  const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
+  const [enrollmentsError, setEnrollmentsError] = useState("");
+  const [apiGrades, setApiGrades] = useState<Grade[]>([]);
+  const [gradesLoading, setGradesLoading] = useState(false);
+  const [gradesError, setGradesError] = useState("");
   const [notice, setNotice] = useState("");
 
   const allRecords = {
@@ -521,6 +547,20 @@ export default function App() {
       detail: item.professorName,
       code: `TUR-${item.id}`,
       information: `${item.disciplineName} · ${item.academicYear}`,
+    })),
+    enrollments: apiEnrollments.map((item) => ({
+      id: String(item.id),
+      name: item.studentName,
+      detail: item.schoolClassName,
+      code: `MAT-${item.id}`,
+      information: item.disciplineName,
+    })),
+    grades: apiGrades.map((item) => ({
+      id: String(item.id),
+      name: item.studentName,
+      detail: item.schoolClassName,
+      code: item.assessmentName,
+      information: `${item.value.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}/10`,
     })),
   };
   const latest: Activity[] = activities;
@@ -566,7 +606,7 @@ export default function App() {
   }, [session, page]);
 
   useEffect(() => {
-    if (!session || page !== "classes") return;
+    if (!session || (page !== "classes" && !(page === "enrollments" && session.role === "Admin"))) return;
     let current = true;
     setClassesLoading(true);
     setClassesError("");
@@ -583,6 +623,30 @@ export default function App() {
     return () => {
       current = false;
     };
+  }, [session, page]);
+
+  useEffect(() => {
+    if (!session || (page !== "enrollments" && page !== "grades")) return;
+    let current = true;
+    setEnrollmentsLoading(true);
+    setEnrollmentsError("");
+    getEnrollments()
+      .then((items) => { if (current) setApiEnrollments(items); })
+      .catch((cause: unknown) => { if (current) setEnrollmentsError(cause instanceof Error ? cause.message : "Falha ao carregar matrículas."); })
+      .finally(() => { if (current) setEnrollmentsLoading(false); });
+    return () => { current = false; };
+  }, [session, page]);
+
+  useEffect(() => {
+    if (!session || page !== "grades") return;
+    let current = true;
+    setGradesLoading(true);
+    setGradesError("");
+    getGrades()
+      .then((items) => { if (current) setApiGrades(items); })
+      .catch((cause: unknown) => { if (current) setGradesError(cause instanceof Error ? cause.message : "Falha ao carregar notas."); })
+      .finally(() => { if (current) setGradesLoading(false); });
+    return () => { current = false; };
   }, [session, page]);
 
   useEffect(() => {
@@ -639,6 +703,20 @@ export default function App() {
     setNotice(id ? "Registro atualizado com sucesso." : "Registro criado com sucesso.");
   }
 
+  async function saveAcademic(page: "enrollments" | "grades", payload: SaveEnrollmentRequest | SaveGradeRequest, id?: number) {
+    if (page === "enrollments") {
+      const created = await createEnrollment(payload as SaveEnrollmentRequest);
+      setApiEnrollments((current) => [created, ...current]);
+    } else {
+      const value = payload as SaveGradeRequest;
+      const saved = id ? await updateGrade(id, value) : await createGrade(value);
+      setApiGrades((current) => id ? current.map((item) => item.id === id ? saved : item) : [saved, ...current]);
+    }
+    setDialog(null);
+    setUnread(true);
+    setNotice(id ? "Nota atualizada com sucesso." : page === "grades" ? "Nota registrada com sucesso." : "Matrícula criada com sucesso.");
+  }
+
   async function removeStudent(record: AcademicRecord) {
     const id = Number(record.id);
     if (!Number.isSafeInteger(id) || id <= 0) return;
@@ -673,6 +751,43 @@ export default function App() {
     }
   }
 
+  async function removeAcademicRecord(page: "enrollments" | "grades", record: AcademicRecord) {
+    const id = Number(record.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    if (!window.confirm(`Excluir ${page === "grades" ? "a nota" : "a matrícula"} de ${record.name}?`)) return;
+    try {
+      if (page === "enrollments") {
+        await deleteEnrollment(id);
+        setApiEnrollments((current) => current.filter((item) => item.id !== id));
+      } else {
+        await deleteGrade(id);
+        setApiGrades((current) => current.filter((item) => item.id !== id));
+      }
+      setNotice(page === "grades" ? "Nota excluída com sucesso." : "Matrícula excluída com sucesso.");
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "Não foi possível excluir este registro.");
+    }
+  }
+
+  function editAcademicRecord(page: RecordPage, record: AcademicRecord) {
+    if (page === "students") {
+      const item = apiStudents.find((candidate) => String(candidate.id) === record.id);
+      if (item) setDialog({ kind: "student", student: item });
+    } else if (page === "grades") {
+      const item = apiGrades.find((candidate) => String(candidate.id) === record.id);
+      if (item) setDialog({ kind: "academic", page: "grades", record: item });
+    } else if (page === "professors" || page === "disciplines" || page === "classes") {
+      const item = page === "professors" ? apiProfessors.find((candidate) => String(candidate.id) === record.id) : page === "disciplines" ? apiDisciplines.find((candidate) => String(candidate.id) === record.id) : apiClasses.find((candidate) => String(candidate.id) === record.id);
+      if (item) setDialog({ kind: "editor", page, record: item });
+    }
+  }
+
+  function deleteAcademicRecord(page: RecordPage, record: AcademicRecord) {
+    if (page === "students") return removeStudent(record);
+    if (page === "enrollments" || page === "grades") return removeAcademicRecord(page, record);
+    return removeCatalogRecord(page, record);
+  }
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) {
@@ -698,6 +813,11 @@ export default function App() {
   const availablePages = mainPages.filter((item) => item !== "professors" || session?.role === "Admin");
   const tablePage =
     page !== "overview" && page !== "calendar" && page !== "activities" ? page : null;
+  const canCreateCurrent = session?.role === "Admin"
+    ? page === "overview" || recordPages.includes(page as RecordPage)
+    : session?.role === "Professor" && page === "grades";
+  const canEditCurrent = Boolean(tablePage && (session?.role === "Admin" && tablePage !== "enrollments" || session?.role === "Professor" && tablePage === "grades"));
+  const canDeleteCurrent = Boolean(tablePage && (session?.role === "Admin" && tablePage !== "grades" || session?.role === "Admin" && tablePage === "grades" || session?.role === "Professor" && tablePage === "grades"));
 
   function renderDialog() {
     if (!dialog) return null;
@@ -730,6 +850,26 @@ export default function App() {
               disciplines={apiDisciplines}
               close={close}
               onSave={(value) => saveCatalog(dialog.page, value, dialog.record?.id)}
+            />
+          </Modal>
+        );
+      case "academic":
+        return (
+          <Modal
+            key={`${dialog.page}-${dialog.record?.id ?? "new"}`}
+            title={`${dialog.record ? "Editar" : "Novo registro"} · ${pages[dialog.page].title}`}
+            description="Os vínculos e os limites de nota são validados pela API."
+            icon={pages[dialog.page].icon}
+            close={close}
+          >
+            <AcademicEditor
+              page={dialog.page}
+              record={dialog.record}
+              students={apiStudents}
+              classes={apiClasses}
+              enrollments={apiEnrollments}
+              close={close}
+              onSave={(value) => saveAcademic(dialog.page, value, dialog.record?.id)}
             />
           </Modal>
         );
@@ -1061,7 +1201,7 @@ export default function App() {
               <h1>{pageInfo.title}</h1>
               <p className="page-description">{pageInfo.description}</p>
             </div>
-            {(page === "overview" || recordPages.includes(page as RecordPage)) && session.role === "Admin" && (
+            {canCreateCurrent && (
               <div className="page-actions">
                 {page === "overview" && (
                   <label className="period-control">
@@ -1080,8 +1220,12 @@ export default function App() {
                     <ChevronDown size={14} className="period-chevron" />
                   </label>
                 )}
-                <button className="primary-button" onClick={() => page === "overview" || page === "students" ? setDialog({ kind: "student" }) : setDialog({ kind: "editor", page: page as CatalogPage })}>
-                  <Plus size={17} strokeWidth={2.3} /> {page === "overview" || page === "students" ? "Novo aluno" : `Novo ${page === "professors" ? "professor" : page === "disciplines" ? "disciplina" : "turma"}`}
+                <button className="primary-button" onClick={() => {
+                  if (page === "overview" || page === "students") setDialog({ kind: "student" });
+                  else if (page === "enrollments" || page === "grades") setDialog({ kind: "academic", page });
+                  else setDialog({ kind: "editor", page: page as CatalogPage });
+                }}>
+                  <Plus size={17} strokeWidth={2.3} /> {page === "overview" ? "Novo aluno" : page === "students" ? "Novo aluno" : page === "professors" ? "Novo professor" : page === "disciplines" ? "Nova disciplina" : page === "classes" ? "Nova turma" : page === "enrollments" ? "Nova matrícula" : "Nova nota"}
                 </button>
               </div>
             )}
@@ -1104,15 +1248,11 @@ export default function App() {
               items={allRecords[tablePage]}
               onRecord={(record) => setDialog({ kind: "record", page: tablePage, record })}
               onEdit={tablePage === "students" && session.role === "Admin" ? (record) => {
-                const student = apiStudents.find((item) => String(item.id) === record.id);
-                if (student) setDialog({ kind: "student", student });
-              } : tablePage !== "students" && session.role === "Admin" ? (record) => {
-                const catalogRecord = tablePage === "professors" ? apiProfessors.find((item) => String(item.id) === record.id) : tablePage === "disciplines" ? apiDisciplines.find((item) => String(item.id) === record.id) : apiClasses.find((item) => String(item.id) === record.id);
-                if (catalogRecord) setDialog({ kind: "editor", page: tablePage, record: catalogRecord });
-              } : undefined}
-              onDelete={session.role !== "Admin" ? undefined : tablePage === "students" ? removeStudent : (record) => removeCatalogRecord(tablePage, record)}
-              loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" ? disciplinesLoading : tablePage === "classes" && classesLoading}
-              error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : ""}
+                editAcademicRecord(tablePage, record);
+              } : canEditCurrent ? (record) => editAcademicRecord(tablePage, record) : undefined}
+              onDelete={canDeleteCurrent ? (record) => deleteAcademicRecord(tablePage, record) : undefined}
+              loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" ? disciplinesLoading : tablePage === "classes" ? classesLoading : tablePage === "enrollments" ? enrollmentsLoading : tablePage === "grades" && gradesLoading}
+              error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : tablePage === "enrollments" ? enrollmentsError : tablePage === "grades" ? gradesError : ""}
             />
           )}
           {page === "calendar" && (

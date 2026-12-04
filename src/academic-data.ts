@@ -28,7 +28,7 @@ export const terms = {
 export type Term = keyof typeof terms;
 export const currentTerm: Term = "2026.1";
 
-export type RecordPage = "students" | "professors" | "disciplines" | "classes";
+export type RecordPage = "students" | "professors" | "disciplines" | "classes" | "enrollments" | "grades";
 
 export type AcademicRecord = {
   id: string;
@@ -166,6 +166,8 @@ export const records: Record<RecordPage, AcademicRecord[]> = {
       information: "Manhã",
     },
   ],
+  enrollments: [],
+  grades: [],
 };
 
 export type Activity = {
