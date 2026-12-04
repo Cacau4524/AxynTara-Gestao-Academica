@@ -1219,6 +1219,20 @@
   letter-spacing: 0.065em;
   text-transform: uppercase;
 }
+.table-sort {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.table-sort:hover,
+.table-sort:focus-visible {
+  color: var(--text);
+}
 .records th,
 .records td {
   border-top: 1px solid var(--line);

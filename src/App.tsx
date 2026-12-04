@@ -338,18 +338,32 @@ function RecordTable({
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(0);
+  const [sort, setSort] = useState<{ column: "name" | "code" | "information"; direction: "asc" | "desc" }>({
+    column: "name",
+    direction: "asc",
+  });
   const pageSize = 8;
   const labels = recordLabels[page];
   const matches = items.filter((item) => {
     const matchesQuery = normalize(`${item.name} ${item.detail} ${item.code} ${item.information}`).includes(normalize(query));
     const matchesStatus = statusFilter === "all" || item.information === (statusFilter === "active" ? "Ativo" : "Inativo");
     return matchesQuery && matchesStatus;
+  }).sort((left, right) => {
+    const result = left[sort.column].localeCompare(right[sort.column], "pt-BR", { numeric: true, sensitivity: "base" });
+    return sort.direction === "asc" ? result : -result;
   });
   const Icon = pages[page].icon;
   const pageCount = Math.ceil(matches.length / pageSize);
   const visibleItems = matches.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
-  useEffect(() => setCurrentPage(0), [query, statusFilter, page]);
+  useEffect(() => setCurrentPage(0), [query, statusFilter, page, sort]);
+
+  function toggleSort(column: "name" | "code" | "information") {
+    setSort((current) => ({
+      column,
+      direction: current.column === column && current.direction === "asc" ? "desc" : "asc",
+    }));
+  }
 
   function exportCsv() {
     const rows = [
@@ -406,9 +420,15 @@ function RecordTable({
           <table>
             <thead>
               <tr>
-                <th scope="col">{labels.first}</th>
-                <th scope="col">{labels.code}</th>
-                <th scope="col">{labels.info}</th>
+                <th scope="col" aria-sort={sort.column === "name" ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}>
+                  <button className="table-sort" type="button" onClick={() => toggleSort("name")}>{labels.first}</button>
+                </th>
+                <th scope="col" aria-sort={sort.column === "code" ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}>
+                  <button className="table-sort" type="button" onClick={() => toggleSort("code")}>{labels.code}</button>
+                </th>
+                <th scope="col" aria-sort={sort.column === "information" ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}>
+                  <button className="table-sort" type="button" onClick={() => toggleSort("information")}>{labels.info}</button>
+                </th>
                 <th scope="col">
                   <span className="sr-only">Detalhes</span>
                 </th>
