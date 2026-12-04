@@ -661,6 +661,12 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
 }
+.metric-description {
+  margin-top: 7px;
+  color: var(--subtle);
+  font-size: 10px;
+  line-height: 1.35;
+}
 
 .metric-comparison {
   display: flex;
@@ -738,6 +744,13 @@
   justify-content: space-between;
   gap: 9px;
   margin-top: 18px;
+}
+.chart-caption {
+  color: var(--muted);
+  font-size: 11px;
+}
+.chart-empty {
+  min-height: 190px;
 }
 .chart-summary strong {
   font: 800 29px/1.15 var(--font-display);
@@ -1025,6 +1038,50 @@
   color: var(--subtle);
   font-size: 11px;
   white-space: nowrap;
+}
+.recent-grade-list {
+  display: grid;
+}
+.recent-grade-list li {
+  display: flex;
+  min-height: 53px;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.recent-grade-list strong,
+.recent-grade-list small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-grade-list strong {
+  color: var(--text);
+  font-size: 12px;
+}
+.recent-grade-list small {
+  margin-top: 3px;
+  color: var(--subtle);
+  font-size: 10px;
+}
+.recent-grade-list b {
+  color: var(--brand-cyan);
+  font-size: 13px;
+}
+.dashboard-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  border: 1px solid #8c5849;
+  border-radius: 8px;
+  background: rgb(255 156 129 / 7%);
+  padding: 10px 12px;
+  color: #ffc3a3;
+  font-size: 12px;
 }
 .schedule-list li {
   border-top: 1px solid #243547;

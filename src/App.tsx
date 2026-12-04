@@ -6,17 +6,16 @@ import {
   Bell,
   BookOpen,
   Building2,
-  CalendarDays,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
-  Clock3,
   ClipboardList,
   GraduationCap,
   LayoutDashboard,
   Layers3,
+  LockKeyhole,
   Menu,
   NotebookPen,
   Pencil,
@@ -29,7 +28,7 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import Dashboard, { ActivityList, ScheduleList } from "./Dashboard";
+import Dashboard, { ActivityList } from "./Dashboard";
 import LoginPage from "./auth/LoginPage";
 import { useAuth } from "./auth/AuthProvider";
 import { ApiError } from "./api/client";
@@ -51,24 +50,20 @@ import {
 import type { Discipline, Professor, SaveDisciplineRequest, SaveProfessorRequest, SaveSchoolClassRequest, SaveStudentRequest, SchoolClass, Student } from "./api/contracts";
 import { createEnrollment, createGrade, deleteEnrollment, deleteGrade, getEnrollments, getGrades, updateGrade } from "./api/academic";
 import type { Enrollment, Grade, SaveEnrollmentRequest, SaveGradeRequest } from "./api/contracts";
+import { getDashboardSummary } from "./api/dashboard";
+import type { DashboardSummary } from "./api/contracts";
 import StudentDetails from "./students/StudentDetails";
 import CatalogEditor, { type CatalogPage, type CatalogPayload, type CatalogRecord } from "./catalog/CatalogEditor";
 import AcademicEditor from "./academic/AcademicEditor";
 import {
-  activities,
-  currentTerm,
   normalize,
   records,
-  schedule,
-  terms,
   type AcademicRecord,
   type Activity,
-  type CampusEvent,
   type RecordPage,
-  type Term,
 } from "./academic-data";
 
-type Page = "overview" | RecordPage | "calendar" | "activities";
+type Page = "overview" | RecordPage | "activities";
 
 const pages: Record<Page, { title: string; description: string; icon: LucideIcon }> = {
   overview: {
@@ -106,11 +101,6 @@ const pages: Record<Page, { title: string; description: string; icon: LucideIcon
     description: "Consulte e atualize o desempenho acadêmico.",
     icon: NotebookPen,
   },
-  calendar: {
-    title: "Calendário",
-    description: "Confira as aulas e os compromissos do campus.",
-    icon: CalendarDays,
-  },
   activities: {
     title: "Atividades",
     description: "Acompanhe as últimas movimentações acadêmicas.",
@@ -126,7 +116,6 @@ const mainPages = [
   "classes",
   "enrollments",
   "grades",
-  "calendar",
 ] as const;
 const recordPages = ["students", "professors", "disciplines", "classes", "enrollments", "grades"] as const;
 const recordLabels: Record<RecordPage, { first: string; code: string; info: string }> = {
@@ -143,8 +132,7 @@ type Dialog =
   | { kind: "editor"; page: CatalogPage; record?: CatalogRecord }
   | { kind: "academic"; page: "enrollments" | "grades"; record?: Enrollment | Grade }
   | { kind: "search" | "notifications" | "settings" | "help" | "profile" }
-  | { kind: "record"; page: RecordPage; record: AcademicRecord }
-  | { kind: "event"; event: CampusEvent };
+  | { kind: "record"; page: RecordPage; record: AcademicRecord };
 
 function toStudentRecord(student: Student): AcademicRecord {
   return {
@@ -164,6 +152,17 @@ function initials(name: string) {
     .map((part) => part[0])
     .join("")
     .toUpperCase();
+}
+
+function relativeTime(value: string) {
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return "Data indisponível";
+  const minutes = Math.round((date - Date.now()) / 60_000);
+  const formatter = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+  if (Math.abs(minutes) < 60) return formatter.format(minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return formatter.format(hours, "hour");
+  return formatter.format(Math.round(hours / 24), "day");
 }
 
 function Modal({
@@ -505,7 +504,6 @@ function GlobalSearch({ results }: { results: SearchResult[] }) {
 export default function App() {
   const { session, signIn, signOut } = useAuth();
   const [page, setPage] = useState<Page>("overview");
-  const [term, setTerm] = useState<Term>(currentTerm);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [unread, setUnread] = useState(true);
@@ -527,6 +525,8 @@ export default function App() {
   const [apiGrades, setApiGrades] = useState<Grade[]>([]);
   const [gradesLoading, setGradesLoading] = useState(false);
   const [gradesError, setGradesError] = useState("");
+  const [dashboardSummary, setDashboardSummary] = useState<DashboardSummary | null>(null);
+  const [dashboardError, setDashboardError] = useState("");
   const [reloadVersion, setReloadVersion] = useState(0);
   const sessionIdentity = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -570,7 +570,20 @@ export default function App() {
       information: `${item.value.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}/10`,
     })),
   };
-  const latest: Activity[] = activities;
+  const latest: Activity[] = [
+    ...apiStudents.map((item) => ({
+      id: `student-${item.id}`, at: item.createdAtUtc, initials: initials(item.fullName), name: item.fullName,
+      detail: `Cadastro de aluno · ${item.enrollmentNumber}`, tone: "cyan" as const,
+    })),
+    ...apiEnrollments.map((item) => ({
+      id: `enrollment-${item.id}`, at: item.enrolledAtUtc, initials: initials(item.studentName), name: item.studentName,
+      detail: `Matrícula em ${item.disciplineName}`, tone: "amber" as const,
+    })),
+    ...apiGrades.map((item) => ({
+      id: `grade-${item.id}`, at: item.recordedAtUtc, initials: initials(item.studentName), name: item.studentName,
+      detail: `Nota ${item.value.toLocaleString("pt-BR")} em ${item.disciplineName}`, tone: "blue" as const,
+    })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12).map(({ at, ...item }) => ({ ...item, time: relativeTime(at) }));
 
   useEffect(() => {
     const identity = session ? `${session.email}:${session.role}` : null;
@@ -588,6 +601,8 @@ export default function App() {
     setClassesError("");
     setEnrollmentsError("");
     setGradesError("");
+    setDashboardSummary(null);
+    setDashboardError("");
   }, [session?.email, session?.role]);
 
   useEffect(() => {
@@ -611,7 +626,7 @@ export default function App() {
   }, [session, reloadVersion]);
 
   useEffect(() => {
-    if (!session || (page !== "professors" && page !== "classes") || session.role !== "Admin") return;
+    if (!session || (page !== "overview" && page !== "professors" && page !== "classes") || session.role !== "Admin") return;
     let current = true;
     setProfessorsLoading(true);
     setProfessorsError("");
@@ -631,7 +646,7 @@ export default function App() {
   }, [session, page, reloadVersion]);
 
   useEffect(() => {
-    if (!session || (page !== "classes" && !(page === "enrollments" && session.role === "Admin"))) return;
+    if (!session || (page !== "overview" && page !== "classes" && !(page === "enrollments" && session.role === "Admin"))) return;
     let current = true;
     setClassesLoading(true);
     setClassesError("");
@@ -651,7 +666,7 @@ export default function App() {
   }, [session, page, reloadVersion]);
 
   useEffect(() => {
-    if (!session || (page !== "enrollments" && page !== "grades")) return;
+    if (!session || (page !== "overview" && page !== "enrollments" && page !== "grades")) return;
     let current = true;
     setEnrollmentsLoading(true);
     setEnrollmentsError("");
@@ -663,7 +678,7 @@ export default function App() {
   }, [session, page, reloadVersion]);
 
   useEffect(() => {
-    if (!session || page !== "grades") return;
+    if (!session || (page !== "overview" && page !== "grades")) return;
     let current = true;
     setGradesLoading(true);
     setGradesError("");
@@ -671,6 +686,16 @@ export default function App() {
       .then((items) => { if (current) setApiGrades(items); })
       .catch((cause: unknown) => { if (current) setGradesError(cause instanceof Error ? cause.message : "Falha ao carregar notas."); })
       .finally(() => { if (current) setGradesLoading(false); });
+    return () => { current = false; };
+  }, [session, page, reloadVersion]);
+
+  useEffect(() => {
+    if (!session || page !== "overview") return;
+    let current = true;
+    setDashboardError("");
+    getDashboardSummary()
+      .then((summary) => { if (current) setDashboardSummary(summary); })
+      .catch((cause: unknown) => { if (current) setDashboardError(cause instanceof Error ? cause.message : "Falha ao carregar os indicadores."); });
     return () => { current = false; };
   }, [session, page, reloadVersion]);
 
@@ -833,11 +858,10 @@ export default function App() {
   }, [notice]);
 
   const close = () => setDialog(null);
-  const openEvent = (event: CampusEvent) => setDialog({ kind: "event", event });
   const pageInfo = pages[page];
   const availablePages = mainPages.filter((item) => item !== "professors" || session?.role === "Admin");
   const tablePage =
-    page !== "overview" && page !== "calendar" && page !== "activities" ? page : null;
+    page !== "overview" && page !== "activities" ? page : null;
   const canCreateCurrent = session?.role === "Admin"
     ? page === "overview" || recordPages.includes(page as RecordPage)
     : session?.role === "Professor" && page === "grades";
@@ -916,19 +940,12 @@ export default function App() {
               select: () => setDialog({ kind: "record", page: module, record }),
             })),
           ),
-          ...schedule.map((event) => ({
-            id: event.time,
-            title: event.title,
-            detail: `${event.type} · ${event.time} · ${event.room}`,
-            icon: CalendarDays,
-            select: () => openEvent(event),
-          })),
         ];
         return (
           <Modal
             key="search"
             title="Buscar no AxynTara"
-            description="Encontre um registro, compromisso ou seção."
+            description="Encontre um registro acadêmico ou seção."
             icon={Search}
             close={close}
           >
@@ -984,15 +1001,12 @@ export default function App() {
             close={close}
           >
             <div className="dialog-note">
-              <CalendarDays size={18} />
+              <LockKeyhole size={18} />
               <div className="min-w-0 flex-1">
-                <strong>Período de análise</strong>
-                <p>{terms[term].label}</p>
+                <strong>Escopo de acesso</strong>
+                <p>O perfil da sessão controla os dados retornados pela API.</p>
               </div>
             </div>
-            <p className="dialog-copy">
-              Para comparar os indicadores de outro semestre, altere o período na Visão geral.
-            </p>
             <div className="dialog-actions">
               <button className="secondary-button" onClick={() => navigate("overview")}>
                 Ir para a Visão geral <ArrowRight size={15} />
@@ -1017,11 +1031,8 @@ export default function App() {
               </div>
             </div>
             <div className="dialog-note">
-              <CalendarDays size={18} />
-              <div>
-                <strong>Comparar semestres</strong>
-                <p>Selecione um período na Visão geral para atualizar os gráficos e indicadores.</p>
-              </div>
+              <UsersRound size={18} />
+              <div><strong>Permissões por perfil</strong><p>Professores consultam somente as turmas e avaliações autorizadas.</p></div>
             </div>
           </Modal>
         );
@@ -1051,27 +1062,6 @@ export default function App() {
           </Modal>
         );
       }
-      case "event":
-        return (
-          <Modal
-            key="event"
-            title={dialog.event.title}
-            description={`${dialog.event.type} · Campus Central`}
-            icon={CalendarDays}
-            close={close}
-          >
-            <dl className="detail-list">
-              <div>
-                <dt>Horário</dt>
-                <dd>{dialog.event.time}</dd>
-              </div>
-              <div>
-                <dt>Local</dt>
-                <dd>{dialog.event.room}</dd>
-              </div>
-            </dl>
-          </Modal>
-        );
     }
   }
 
@@ -1228,23 +1218,6 @@ export default function App() {
             </div>
             {canCreateCurrent && (
               <div className="page-actions">
-                {page === "overview" && (
-                  <label className="period-control">
-                    <CalendarDays size={17} />
-                    <select
-                      value={term}
-                      aria-label="Período de análise"
-                      onChange={(event) => setTerm(event.target.value as Term)}
-                    >
-                      {(Object.keys(terms) as Term[]).map((option) => (
-                        <option key={option} value={option}>
-                          {terms[option].label}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={14} className="period-chevron" />
-                  </label>
-                )}
                 <button className="primary-button" onClick={() => {
                   if (page === "overview" || page === "students") setDialog({ kind: "student" });
                   else if (page === "enrollments" || page === "grades") setDialog({ kind: "academic", page });
@@ -1257,14 +1230,17 @@ export default function App() {
           </div>
 
           {page === "overview" && (
-            <Dashboard
-              term={term}
-              studentCount={apiStudents.length}
-              activity={latest}
-              onActivities={() => navigate("activities")}
-              onCalendar={() => navigate("calendar")}
-              onEvent={openEvent}
-            />
+            <>
+              {dashboardError && <div className="dashboard-error" role="alert"><span>{dashboardError}</span><button className="secondary-button" onClick={() => setReloadVersion((version) => version + 1)}>Tentar novamente</button></div>}
+              <Dashboard
+                summary={dashboardSummary}
+                enrollments={apiEnrollments}
+                grades={apiGrades}
+                activity={latest}
+                onActivities={() => navigate("activities")}
+                onGrades={() => navigate("grades")}
+              />
+            </>
           )}
           {tablePage && (
             <RecordTable
@@ -1280,20 +1256,6 @@ export default function App() {
               error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : tablePage === "enrollments" ? enrollmentsError : tablePage === "grades" ? gradesError : ""}
               onRetry={() => setReloadVersion((version) => version + 1)}
             />
-          )}
-          {page === "calendar" && (
-            <section className="surface list-panel subpage-panel">
-              <div className="panel-head">
-                <div>
-                  <h2>Agenda de hoje</h2>
-                  <p>Programação de exemplo · Campus Central</p>
-                </div>
-                <span className="tone-icon" data-tone="cyan">
-                  <Clock3 size={18} />
-                </span>
-              </div>
-              <ScheduleList onEvent={openEvent} />
-            </section>
           )}
           {page === "activities" && (
             <section className="surface list-panel subpage-panel">
