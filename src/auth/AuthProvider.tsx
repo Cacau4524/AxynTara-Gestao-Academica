@@ -31,21 +31,21 @@ function loadSession(): Session | null {
   if (!token) return null;
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(sessionKey) ?? "null");
-    if (!value || typeof value !== "object") return null;
+    if (!value || typeof value !== "object") throw new Error("Sessão incompleta.");
     const candidate = value as Session;
+    const expiresAt = Date.parse(candidate.expiresAtUtc);
     if (
       typeof candidate.email !== "string" ||
       !["Admin", "Professor"].includes(candidate.role) ||
-      Date.parse(candidate.expiresAtUtc) <= Date.now()
+      !Number.isFinite(expiresAt) ||
+      expiresAt <= Date.now()
     ) {
-      clearAccessToken();
-      sessionStorage.removeItem(sessionKey);
-      return null;
+      throw new Error("Sessão inválida ou expirada.");
     }
     return candidate;
   } catch {
     clearAccessToken();
-    sessionStorage.removeItem(sessionKey);
+    try { sessionStorage.removeItem(sessionKey); } catch { /* Storage indisponível. */ }
     return null;
   }
 }
@@ -55,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     clearAccessToken();
-    sessionStorage.removeItem(sessionKey);
+    try { sessionStorage.removeItem(sessionKey); } catch { /* Storage indisponível. */ }
     setSession(null);
   }, []);
 
@@ -67,9 +67,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!["Admin", "Professor"].includes(response.role)) {
       throw new Error("A API retornou um perfil de acesso desconhecido.");
     }
+    if (!response.accessToken || !Number.isFinite(Date.parse(response.expiresAtUtc)) || Date.parse(response.expiresAtUtc) <= Date.now()) {
+      throw new Error("A API retornou uma sessão inválida ou expirada.");
+    }
     const next: Session = { email, role: response.role, expiresAtUtc: response.expiresAtUtc };
     saveAccessToken(response.accessToken);
-    sessionStorage.setItem(sessionKey, JSON.stringify(next));
+    try {
+      sessionStorage.setItem(sessionKey, JSON.stringify(next));
+    } catch {
+      clearAccessToken();
+      throw new Error("O navegador não permitiu iniciar uma sessão segura.");
+    }
     setSession(next);
   }, []);
 
