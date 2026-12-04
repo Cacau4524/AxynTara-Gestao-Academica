@@ -587,6 +587,7 @@ export default function App() {
   const close = () => setDialog(null);
   const openEvent = (event: CampusEvent) => setDialog({ kind: "event", event });
   const pageInfo = pages[page];
+  const availablePages = mainPages.filter((item) => item !== "professors" || session?.role === "Admin");
   const tablePage =
     page !== "overview" && page !== "calendar" && page !== "activities" ? page : null;
 
@@ -607,7 +608,7 @@ export default function App() {
         );
       case "search": {
         const results: SearchResult[] = [
-          ...mainPages.map((id) => ({
+          ...availablePages.map((id) => ({
             id,
             title: pages[id].title,
             detail: "Seção do painel",
@@ -829,7 +830,7 @@ export default function App() {
 
         <nav aria-label="Navegação principal">
           <p className="nav-caption">Espaço de trabalho</p>
-          {mainPages.map((item) => {
+          {availablePages.map((item) => {
             const { icon: Icon, title } = pages[item];
             return (
               <button
@@ -930,7 +931,7 @@ export default function App() {
               <h1>{pageInfo.title}</h1>
               <p className="page-description">{pageInfo.description}</p>
             </div>
-            {(page === "overview" || page === "students") && (
+            {(page === "overview" || page === "students") && session.role === "Admin" && (
               <div className="page-actions">
                 {page === "overview" && (
                   <label className="period-control">
