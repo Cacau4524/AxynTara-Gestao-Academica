@@ -62,7 +62,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
   if (!response.ok) {
     const problem = payload && typeof payload === "object" ? (payload as ApiProblem) : undefined;
-    const message = problem?.detail || problem?.title || `A API respondeu com HTTP ${response.status}.`;
+    const validationMessage = Object.values(problem?.errors ?? {}).flat().join(" ");
+    const message = problem?.detail || validationMessage || problem?.title || `A API respondeu com HTTP ${response.status}.`;
     if (response.status === 401 && token && !path.startsWith("/auth/login")) {
       clearAccessToken();
       window.dispatchEvent(new Event(unauthorizedEvent));
