@@ -1178,7 +1178,7 @@ export default function App() {
             <Building2 size={17} strokeWidth={1.7} />
           </span>
           <div>
-            <strong>Campus Central</strong>
+            <strong>AxynTara</strong>
             <span>Painel institucional</span>
           </div>
         </div>
