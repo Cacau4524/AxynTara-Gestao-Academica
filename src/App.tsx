@@ -59,7 +59,6 @@ import CatalogEditor, { type CatalogPage, type CatalogPayload, type CatalogRecor
 import AcademicEditor from "./academic/AcademicEditor";
 import {
   normalize,
-  records,
   type AcademicRecord,
   type Activity,
   type RecordPage,
@@ -582,7 +581,6 @@ export default function App() {
   const [notice, setNotice] = useState("");
 
   const allRecords = {
-    ...records,
     students: apiStudents.map(toStudentRecord),
     professors: apiProfessors.map((item) => ({
       id: String(item.id),
