@@ -1,99 +1,168 @@
-# AxynTara — Sistema de Gestão Acadêmica
+# AxynTara — Gestão Acadêmica
 
-Aplicação integrada com interface React/TypeScript, API ASP.NET Core 10, Entity
-Framework Core e MySQL. A interface usa a marca e a paleta da AxynTara. A API
-aplica autenticação JWT e autorização por perfil no servidor.
+O AxynTara é um sistema web para organizar informações acadêmicas em um só lugar. Ele reúne cadastros de alunos e professores, disciplinas, turmas, matrículas e notas. A equipe administrativa acompanha os registros da instituição; cada professor acessa somente as turmas e avaliações ligadas ao seu trabalho.
 
-## Requisitos
+O projeto foi construído como uma aplicação integrada: a interface consulta uma API própria, a API aplica as regras de acesso e grava os dados em MySQL. Assim, as telas usam os mesmos registros que as operações do servidor e os indicadores do painel são calculados a partir das informações disponíveis para a conta conectada.
+
+## Para que serve
+
+Em uma rotina acadêmica, dados importantes costumam ficar espalhados por planilhas, mensagens e sistemas diferentes. O AxynTara organiza os registros principais do período letivo e facilita tarefas como localizar um aluno, conferir a turma de um professor, registrar uma avaliação ou acompanhar médias. O painel inicial resume a situação acadêmica de acordo com o perfil de quem entrou.
+
+O sistema tem dois perfis de acesso:
+
+- **Administrador:** gerencia alunos, professores, disciplinas, turmas, matrículas e notas. Também pode criar uma conta de acesso para um professor já cadastrado.
+- **Professor:** consulta as turmas sob sua responsabilidade, vê os alunos matriculados nelas e registra, atualiza ou remove notas dentro desse mesmo escopo.
+
+As permissões são verificadas pela API em cada operação. A interface também oculta ações que não pertencem ao perfil, mas essa decisão visual não substitui a autorização no servidor.
+
+## O que é possível fazer
+
+### Cadastros acadêmicos
+
+O administrador pode incluir, consultar, editar e remover alunos, professores, disciplinas e turmas. Os registros têm campos próprios: alunos possuem número de matrícula; professores, código funcional; disciplinas, código; e turmas relacionam ano letivo, disciplina e professor responsável. A aplicação verifica dados obrigatórios, formatos, identificadores repetidos e vínculos antes de salvar.
+
+As listas permitem localizar registros por texto, ordenar colunas e filtrar alunos e professores pela situação ativa ou inativa. Também é possível exportar para CSV o resultado filtrado que está sendo exibido.
+
+### Matrículas e avaliações
+
+O administrador pode matricular um aluno ativo em uma turma ativa. O sistema não permite criar duas matrículas do mesmo aluno na mesma turma. As matrículas podem ser consultadas e canceladas quando ainda não têm notas associadas; o registro acadêmico é protegido quando apagá-lo apagaria também o histórico.
+
+As notas pertencem a uma matrícula e têm nome de avaliação e valor entre zero e dez. O sistema impede nomes repetidos de avaliação dentro da mesma matrícula. Professores só podem lançar ou alterar notas de alunos matriculados em suas próprias turmas, e a API confere novamente esse vínculo a cada solicitação.
+
+A média é calculada com as avaliações registradas. O valor mínimo para aprovação é configurável; o padrão é 6,0. Se ainda não houver notas, o resultado informa “Sem notas” e não inventa uma média. Para um professor, a consulta considera apenas as turmas sob sua responsabilidade.
+
+### Painel e acompanhamento
+
+O painel mostra indicadores de alunos ativos, professores ativos, turmas ativas, matrículas e média das avaliações visíveis para a conta. Para professores, o total de docentes é restrito, e os demais indicadores respeitam o conjunto de turmas que lhes foi atribuído.
+
+Gráficos resumem as matrículas por disciplina e distribuem as notas em faixas. A área de atividades reúne registros recentes de alunos, matrículas e avaliações; a seção de avaliações recentes facilita voltar à lista de notas. Quando a API não está acessível, a interface informa o problema e oferece uma nova tentativa de carregamento.
+
+## Como a aplicação é organizada
+
+O repositório contém uma interface React com TypeScript e uma API ASP.NET Core. A interface envia solicitações HTTP para a API; o servidor valida os dados, aplica as regras acadêmicas e consulta o banco MySQL por meio do Entity Framework Core.
+
+O caminho de uma operação é, em linhas gerais:
+
+    Navegador → React e TypeScript → API ASP.NET Core → serviços acadêmicos → repositórios e Entity Framework Core → MySQL
+
+Os serviços concentram regras como impedir matrículas duplicadas, verificar o vínculo entre professor e turma, calcular médias e proteger registros que já possuem histórico. Os controladores expõem os recursos da API e a camada de persistência executa as consultas e alterações no banco.
+
+Na rotina de desenvolvimento, o Vite serve a interface e encaminha solicitações em /api para a API local. Para gerar uma versão integrada, o comando de build da interface publica seus arquivos em backend/Sprint3/wwwroot. O ASP.NET Core pode então servir as páginas e os endpoints na mesma origem.
+
+### Tecnologias
+
+- **Interface:** React 19, TypeScript, Vite e Tailwind CSS.
+- **API:** ASP.NET Core 10 e documentação interativa Swagger em desenvolvimento.
+- **Persistência:** Entity Framework Core 10 e MySQL 8 ou superior.
+- **Autenticação:** tokens JWT, senhas armazenadas com hash e autorização por perfil.
+- **Ambiente local:** pnpm e, opcionalmente, Docker Compose para iniciar o MySQL.
+
+## Dados e proteção de acesso
+
+O modelo relaciona pessoas, alunos, professores, disciplinas, turmas, matrículas, notas e contas de usuário. Uma turma pertence a uma disciplina e tem um professor responsável; uma matrícula associa aluno e turma; e cada nota se refere a uma matrícula. Essas relações permitem consultar o histórico sem depender de dados duplicados em cada tela.
+
+O login emite um token JWT com prazo de validade. No navegador, a sessão fica restrita à aba ou janela atual e é limpa ao sair, expirar ou quando a API informa que a autenticação deixou de ser válida. A chave de assinatura precisa ser configurada no ambiente e ter ao menos 32 bytes; não há uma chave secreta padrão no repositório.
+
+O servidor também limita tentativas de login por endereço de origem, aplica cabeçalhos de proteção e valida regras de acesso mesmo quando uma solicitação é feita diretamente à API. CPF não é enviado nos contratos de leitura, e o e-mail do aluno não é exibido nas consultas de professor. Dados acadêmicos são protegidos por escopo: um professor não consegue consultar ou alterar informações de turmas de outro professor.
+
+Essas medidas fazem parte da implementação do projeto; uma implantação para uso real ainda precisa de configuração, operação e revisão de segurança próprias para o ambiente de destino. O banco de desenvolvimento do Docker é destinado a uso local e não deve ser usado como banco de produção.
+
+## Estrutura de pastas
+
+- **src/** — páginas React, componentes, estilos, sessão e integração HTTP com a API.
+- **backend/Sprint3/** — controladores, serviços, repositórios, modelos, validações, segurança, migrations e arquivos da interface publicada.
+- **backend/database/** — script de criação do banco e migration SQL de referência.
+- **backend/tests/** — verificações unitárias e executor de integração com MySQL.
+- **backend/postman/** — coleção de solicitações para explorar os principais fluxos da API.
+- **docs/arquitetura.md** — desenho das camadas e relacionamentos acadêmicos.
+- **docs/banco-local.md** — instruções para iniciar o banco local com Docker Compose.
+- **docs/criterios-da-atividade.md** — critérios, evidências e pendências da entrega original.
+
+## Executar localmente
+
+### Requisitos
 
 - Node.js 24 e pnpm 11.
 - .NET SDK 10.
-- MySQL 8.0 ou superior.
+- MySQL 8.0 ou superior, local ou em um ambiente de desenvolvimento.
+- Docker Compose somente se quiser iniciar o banco pelo arquivo compose do projeto.
 
-## Configuração do banco e da API
+### Banco MySQL
 
-Para subir um MySQL local com Docker, siga [Banco local](docs/banco-local.md).
-Também é possível criar o banco descrito em `backend/database/000_create_database.sql`.
-Configure as variáveis no PowerShell, sem gravar senhas ou chaves em arquivos versionados:
+Para usar o MySQL local com Docker, crie o arquivo de configuração e altere as senhas de exemplo antes de iniciar o serviço:
 
-```powershell
-$env:ConnectionStrings__DefaultConnection = "Server=localhost;Port=3306;Database=academic_management;User ID=academic_app;Password=SUA_SENHA_MYSQL;"
-$env:Jwt__SigningKey = "USE_UMA_CHAVE_ALEATORIA_EXCLUSIVA_COM_32_BYTES_OU_MAIS"
-$env:BootstrapAdmin__Email = "admin@instituicao.local"
-$env:BootstrapAdmin__Password = "DefinaUmaSenhaForteCom12+"
-```
+    Copy-Item .env.example .env
+    # Edite .env e substitua os valores de exemplo por senhas locais.
+    pnpm db:up
 
-Na raiz do repositório, restaure os pacotes e aplique as migrations antes de
-iniciar a API:
+O Compose publica o banco apenas em loopback e mantém os dados em um volume local. Consulte docs/banco-local.md para conferir os detalhes. Também é possível preparar um banco MySQL de desenvolvimento por conta própria.
 
-```powershell
-dotnet tool restore --tool-manifest .\backend\dotnet-tools.json
-dotnet restore .\backend\Sprint3.slnx
-dotnet ef database update --project .\backend\Sprint3\Sprint3.csproj --startup-project .\backend\Sprint3\Sprint3.csproj
-dotnet run --project .\backend\Sprint3\Sprint3.csproj
-```
+### Configurar a API
 
-A API escuta em `http://localhost:5168` durante o desenvolvimento. Swagger fica
-disponível em `/swagger`. A API não cria migrations automaticamente na partida.
+No PowerShell, defina a conexão com o banco, uma chave JWT exclusiva e as credenciais da conta administrativa inicial. Use valores locais fortes e não grave segredos em arquivos versionados.
 
-## Interface
+    $env:ConnectionStrings__DefaultConnection = "Server=localhost;Port=3306;Database=academic_management;User ID=academic_app;Password=SUA_SENHA_LOCAL;"
+    $env:Jwt__SigningKey = "SUBSTITUA_POR_UMA_CHAVE_ALEATORIA_EXCLUSIVA_COM_32_BYTES_OU_MAIS"
+    $env:BootstrapAdmin__Email = "admin@instituicao.local"
+    $env:BootstrapAdmin__Password = "DefinaUmaSenhaForteCom12+"
 
-Para desenvolver com atualização automática, suba a API com `pnpm api:dev` e,
-em outro terminal, execute:
+A conta administrativa inicial só é criada quando o e-mail e a senha estão configurados e esse e-mail ainda não existe. O processo não troca a senha de uma conta existente. Depois de definir as variáveis, restaure as ferramentas e os pacotes, aplique as migrations e inicie a API:
 
-```powershell
-pnpm install --frozen-lockfile
-pnpm dev
-```
+    dotnet tool restore --tool-manifest .\backend\dotnet-tools.json
+    dotnet restore .\backend\Sprint3.slnx
+    dotnet ef database update --project .\backend\Sprint3\Sprint3.csproj --startup-project .\backend\Sprint3\Sprint3.csproj
+    pnpm api:dev
 
-Opcionalmente inicie o banco local com `pnpm db:up`. O Vite encaminha `/api` para `http://localhost:5168`. Para outro endereço, defina
-`VITE_API_PROXY_TARGET`. Para publicar a interface junto com a API:
+Durante o desenvolvimento, a API fica disponível em http://localhost:5168 e a documentação Swagger em /swagger. As migrations são aplicadas pelo comando acima; a aplicação não as executa automaticamente ao iniciar.
 
-```powershell
-pnpm build
-```
+### Iniciar a interface
 
-O build gera os arquivos em `backend/Sprint3/wwwroot`, que o ASP.NET Core serve
-na mesma origem da API.
+Em outro terminal, na raiz do repositório, instale as dependências e inicie o Vite:
 
-Para compilar somente o backend, use `pnpm build:api`.
+    pnpm install --frozen-lockfile
+    pnpm dev
 
-## Acesso e recursos
+O Vite encaminha as solicitações de /api para http://localhost:5168. Se a API estiver em outro endereço, configure VITE_API_PROXY_TARGET. Para gerar a interface e servi-la junto com a API, use:
 
-Entre com a conta administrativa configurada por `BootstrapAdmin__Email` e
-`BootstrapAdmin__Password`. O token JWT fica na sessão atual do navegador e é
-removido ao sair, expirar ou receber HTTP 401.
+    pnpm build
 
-- Administradores podem manter alunos, professores, disciplinas, turmas,
-  matrículas e notas.
-- Professores consultam registros autorizados nas próprias turmas e podem
-  gerenciar notas somente conforme as permissões da API.
-- A API valida novamente cada permissão, vínculo, campo e nota; esconder ações
-  na interface não substitui o controle do servidor.
+Os arquivos serão gravados em backend/Sprint3/wwwroot. Para compilar apenas o backend, use pnpm build:api.
 
-## Testes automatizados
+## API
 
-O backend possui verificações unitárias e um executor separado de integração
-com MySQL. Os passos e os limites do banco de integração estão em
-`backend/Sprint3/README.md`. A [coleção Postman](backend/postman/AxynTara.postman_collection.json)
-documenta os principais fluxos da API. Nenhuma suíte de testes foi executada
-nesta etapa.
+As rotas principais são protegidas por autenticação JWT, exceto o login e os endpoints de disponibilidade que foram projetados para acesso público.
 
-Com as variáveis de ambiente configuradas, execute as verificações unitárias:
+| Recurso | Operações principais |
+| --- | --- |
+| Autenticação | POST em /api/auth/login; criação administrativa de conta de professor em /api/auth/professor-accounts |
+| Alunos | Consulta, cadastro, edição, exclusão e consulta de média em /api/students |
+| Professores | Consulta, cadastro, edição e exclusão em /api/professors |
+| Disciplinas | Consulta, cadastro, edição e exclusão em /api/disciplines |
+| Turmas | Consulta, cadastro, edição e exclusão em /api/classes |
+| Matrículas | Consulta, criação e cancelamento em /api/enrollments |
+| Notas | Consulta, criação, edição e exclusão em /api/grades |
+| Painel | Resumo dos indicadores em /api/dashboard/summary |
+| Disponibilidade | Estado da API e da conexão com o banco em /api/health |
 
-```powershell
-dotnet run --project .\backend\tests\Sprint3.Tests\Sprint3.Tests.csproj
-```
+Os filtros disponíveis dependem do recurso e do perfil autenticado. A coleção Postman em backend/postman registra exemplos de chamadas. A documentação Swagger aparece apenas quando a API está no ambiente de desenvolvimento.
 
-O executor de integração MySQL está em `backend/tests/Sprint3.MySql.IntegrationTests`.
+## Testes e verificações
 
-## Estrutura
+O repositório inclui um projeto de testes para regras e validações do backend. Para executá-lo:
 
-- `src/`: interface React, sessão, contratos e integração HTTP.
-- `backend/Sprint3/`: API, serviços, repositórios, entidades, migrations e
-  arquivos estáticos publicados pela aplicação.
-- `backend/database/`: script do banco e migration SQL de referência.
-- `backend/tests/`: verificações automatizadas da API e da integração MySQL.
-- `docs/criterios-da-atividade.md`: estado dos critérios e pendências conhecidas.
+    dotnet run --project .\backend\tests\Sprint3.Tests\Sprint3.Tests.csproj
 
-Não há remoto GitHub configurado. O histórico local está na branch `main`.
+Há também um executor separado de integração com MySQL. Ele exige um schema exclusivo descrito em backend/Sprint3/README.md e recusa alvos que não correspondam às proteções previstas. As operações de integração são feitas em transação e revertidas ao final; não aponte o executor para um banco com dados de produção.
+
+    dotnet run --project .\backend\tests\Sprint3.MySql.IntegrationTests\Sprint3.MySql.IntegrationTests.csproj
+
+Para verificar a interface localmente, depois de instalar as dependências, é possível executar o verificador de TypeScript e gerar o build:
+
+    pnpm exec tsc --noEmit
+    pnpm build
+
+## Limites conhecidos
+
+O sistema cobre os cadastros, vínculos, notas e indicadores descritos neste documento. Ainda não existe uma operação para editar uma matrícula: ela pode ser criada ou cancelada, desde que não tenha notas associadas. Recursos como frequência, calendário letivo, comunicação com estudantes e publicação de boletins não fazem parte da API descrita neste repositório.
+
+Este ZIP contém o projeto e seu histórico Git local. Ele não configura, por si só, hospedagem pública, banco compartilhado ou endereço de demonstração. Para apresentar uma instância ao público, será necessário publicar a aplicação e o banco em uma infraestrutura apropriada e preparar credenciais de acesso adequadas.
