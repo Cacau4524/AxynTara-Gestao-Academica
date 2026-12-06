@@ -931,7 +931,10 @@ export default function App() {
     ? page === "overview" || recordPages.includes(page as RecordPage)
     : session?.role === "Professor" && page === "grades";
   const canEditCurrent = Boolean(tablePage && (session?.role === "Admin" && tablePage !== "enrollments" || session?.role === "Professor" && tablePage === "grades"));
-  const canDeleteCurrent = Boolean(tablePage && (session?.role === "Admin" && tablePage !== "grades" || session?.role === "Admin" && tablePage === "grades" || session?.role === "Professor" && tablePage === "grades"));
+  const canDeleteCurrent = Boolean(tablePage && (
+    session?.role === "Admin" ||
+    session?.role === "Professor" && tablePage === "grades"
+  ));
 
   function renderDialog() {
     if (!dialog) return null;
