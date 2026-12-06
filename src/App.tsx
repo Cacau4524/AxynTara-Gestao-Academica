@@ -15,6 +15,7 @@ import {
   Download,
   GraduationCap,
   LayoutDashboard,
+  KeyRound,
   Layers3,
   LockKeyhole,
   Menu,
@@ -57,6 +58,7 @@ import type { DashboardSummary } from "./api/contracts";
 import StudentDetails from "./students/StudentDetails";
 import CatalogEditor, { type CatalogPage, type CatalogPayload, type CatalogRecord } from "./catalog/CatalogEditor";
 import AcademicEditor from "./academic/AcademicEditor";
+import ProfessorAccessEditor from "./auth/ProfessorAccessEditor";
 import {
   normalize,
   type AcademicRecord,
@@ -132,6 +134,7 @@ type Dialog =
   | { kind: "student"; student?: Student }
   | { kind: "editor"; page: CatalogPage; record?: CatalogRecord }
   | { kind: "academic"; page: "enrollments" | "grades"; record?: Enrollment | Grade }
+  | { kind: "professor-access"; professor: Professor }
   | { kind: "search" | "notifications" | "settings" | "help" | "profile" }
   | { kind: "record"; page: RecordPage; record: AcademicRecord };
 
@@ -325,6 +328,7 @@ function RecordTable({
   onRecord,
   onEdit,
   onDelete,
+  onManageAccess,
   loading = false,
   error = "",
   onRetry,
@@ -334,6 +338,7 @@ function RecordTable({
   onRecord: (record: AcademicRecord) => void;
   onEdit?: (record: AcademicRecord) => void;
   onDelete?: (record: AcademicRecord) => void;
+  onManageAccess?: (record: AcademicRecord) => void;
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
@@ -461,6 +466,7 @@ function RecordTable({
                         <ArrowUpRight size={17} />
                       </button>
                       {onEdit && <button className="icon-button" onClick={() => onEdit(item)} aria-label={`Editar ${item.name}`}><Pencil size={16} /></button>}
+                      {onManageAccess && <button className="icon-button" onClick={() => onManageAccess(item)} aria-label={`Gerenciar acesso de ${item.name}`}><KeyRound size={16} /></button>}
                       {onDelete && <button className="icon-button danger-button" onClick={() => onDelete(item)} aria-label={`Excluir ${item.name}`}><Trash2 size={16} /></button>}
                     </div>
                   </td>
@@ -992,6 +998,18 @@ export default function App() {
             />
           </Modal>
         );
+      case "professor-access":
+        return (
+          <Modal
+            key={`professor-access-${dialog.professor.id}`}
+            title="Acesso do professor"
+            description={dialog.professor.fullName}
+            icon={KeyRound}
+            close={close}
+          >
+            <ProfessorAccessEditor professor={dialog.professor} />
+          </Modal>
+        );
       case "search": {
         const results: SearchResult[] = [
           ...availablePages.map((id) => ({
@@ -1322,6 +1340,10 @@ export default function App() {
                 editAcademicRecord(tablePage, record);
               } : canEditCurrent ? (record) => editAcademicRecord(tablePage, record) : undefined}
               onDelete={canDeleteCurrent ? (record) => deleteAcademicRecord(tablePage, record) : undefined}
+              onManageAccess={tablePage === "professors" && session.role === "Admin" ? (record) => {
+                const professor = apiProfessors.find((item) => String(item.id) === record.id);
+                if (professor) setDialog({ kind: "professor-access", professor });
+              } : undefined}
               loading={tablePage === "students" ? studentsLoading : tablePage === "professors" ? professorsLoading : tablePage === "disciplines" ? disciplinesLoading : tablePage === "classes" ? classesLoading : tablePage === "enrollments" ? enrollmentsLoading : tablePage === "grades" && gradesLoading}
               error={tablePage === "students" ? studentsError : tablePage === "professors" ? professorsError : tablePage === "disciplines" ? disciplinesError : tablePage === "classes" ? classesError : tablePage === "enrollments" ? enrollmentsError : tablePage === "grades" ? gradesError : ""}
               onRetry={() => setReloadVersion((version) => version + 1)}

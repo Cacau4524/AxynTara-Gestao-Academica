@@ -6,6 +6,21 @@ export type LoginResponse = {
   role: UserRole;
 };
 
+export type AccountResponse = {
+  id: number;
+  email: string;
+  role: UserRole;
+  professorId: number | null;
+};
+
+export type ProfessorAccount = {
+  id: number;
+  professorId: number;
+  professorName: string;
+  email: string;
+  isActive: boolean;
+};
+
 export type Student = {
   id: number;
   fullName: string;
