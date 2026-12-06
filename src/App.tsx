@@ -258,7 +258,7 @@ function StudentForm({
         email: field("email"),
         cpf: field("cpf"),
         enrollmentNumber: code,
-        isActive: true,
+        isActive: values.get("isActive") === "on",
       });
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "Não foi possível cadastrar o aluno.");
@@ -298,6 +298,10 @@ function StudentForm({
         </label>
         <p className="form-hint">A matrícula em turma é gerenciada na seção de matrículas.</p>
       </div>
+      <label className="checkbox-field">
+        <input type="checkbox" name="isActive" defaultChecked={student?.isActive ?? true} />
+        Aluno ativo
+      </label>
       {error && (
         <p className="form-error" role="alert">
           {error}
