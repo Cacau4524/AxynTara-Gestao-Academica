@@ -7,6 +7,7 @@ import {
   BookOpen,
   Building2,
   Check,
+  ShieldCheck,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -59,6 +60,7 @@ import StudentDetails from "./students/StudentDetails";
 import CatalogEditor, { type CatalogPage, type CatalogPayload, type CatalogRecord } from "./catalog/CatalogEditor";
 import AcademicEditor from "./academic/AcademicEditor";
 import ProfessorAccessEditor from "./auth/ProfessorAccessEditor";
+import AuditTrailPage from "./audit/AuditTrailPage";
 import {
   normalize,
   type AcademicRecord,
@@ -66,7 +68,7 @@ import {
   type RecordPage,
 } from "./academic-data";
 
-type Page = "overview" | RecordPage | "activities";
+type Page = "overview" | RecordPage | "activities" | "audit";
 
 const pages: Record<Page, { title: string; description: string; icon: LucideIcon }> = {
   overview: {
@@ -109,6 +111,11 @@ const pages: Record<Page, { title: string; description: string; icon: LucideIcon
     description: "Acompanhe as últimas movimentações acadêmicas.",
     icon: ActivityIcon,
   },
+  audit: {
+    title: "Auditoria",
+    description: "Consulte quem realizou alterações e em quais recursos.",
+    icon: ShieldCheck,
+  },
 };
 
 const mainPages = [
@@ -119,6 +126,7 @@ const mainPages = [
   "classes",
   "enrollments",
   "grades",
+  "audit",
 ] as const;
 const recordPages = ["students", "professors", "disciplines", "classes", "enrollments", "grades"] as const;
 const recordLabels: Record<RecordPage, { first: string; code: string; info: string }> = {
@@ -930,11 +938,16 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  useEffect(() => {
+    if (page === "audit" && session?.role !== "Admin") setPage("overview");
+  }, [page, session?.role]);
+
   const close = () => setDialog(null);
   const pageInfo = pages[page];
-  const availablePages = mainPages.filter((item) => item !== "professors" || session?.role === "Admin");
-  const tablePage =
-    page !== "overview" && page !== "activities" ? page : null;
+  const availablePages = mainPages.filter((item) =>
+    (item !== "professors" || session?.role === "Admin")
+    && (item !== "audit" || session?.role === "Admin"));
+  const tablePage: RecordPage | null = recordPages.includes(page as RecordPage) ? page as RecordPage : null;
   const canCreateCurrent = session?.role === "Admin"
     ? page === "overview" || recordPages.includes(page as RecordPage)
     : session?.role === "Professor" && page === "grades";
@@ -1363,6 +1376,7 @@ export default function App() {
               <ActivityList items={latest} />
             </section>
           )}
+          {page === "audit" && session.role === "Admin" && <AuditTrailPage key={`${session.email}:${session.role}`} />}
         </main>
       </div>
 

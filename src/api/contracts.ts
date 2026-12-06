@@ -21,6 +21,17 @@ export type ProfessorAccount = {
   isActive: boolean;
 };
 
+export type AuditEntry = {
+  id: number;
+  actorAccountId: number;
+  actorRole: UserRole;
+  action: string;
+  resource: string;
+  targetId: number | null;
+  traceId: string;
+  occurredAtUtc: string;
+};
+
 export type Student = {
   id: number;
   fullName: string;

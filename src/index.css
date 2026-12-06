@@ -1273,6 +1273,19 @@
   color: var(--subtle);
   font-size: 11px;
 }
+.audit-route {
+  display: block;
+  margin-top: 3px;
+  color: var(--subtle);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.audit-count {
+  border-top: 1px solid var(--line);
+  padding: 10px 18px;
+  color: var(--subtle);
+  font-size: 11px;
+}
 .record-code {
   padding: 3px 5px;
   border-radius: 4px;
