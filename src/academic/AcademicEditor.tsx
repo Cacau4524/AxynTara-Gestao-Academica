@@ -29,8 +29,10 @@ export default function AcademicEditor({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const editingGrade = page === "grades" && Boolean(record);
+  const activeStudents = students.filter((item) => item.isActive);
+  const activeClasses = classes.filter((item) => item.isActive);
   const missingPrerequisites = page === "enrollments"
-    ? students.every((item) => !item.isActive) || classes.every((item) => !item.isActive)
+    ? activeStudents.length === 0 || activeClasses.length === 0
     : enrollments.length === 0;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -56,8 +58,8 @@ export default function AcademicEditor({
     <form className="student-form" onSubmit={submit}>
       {page === "enrollments" && (
         <>
-          <label>Aluno<select name="studentId" required defaultValue="" data-initial-focus><option value="" disabled>Selecione um aluno</option>{students.filter((item) => item.isActive).map((item) => <option key={item.id} value={item.id}>{item.enrollmentNumber} · {item.fullName}</option>)}</select></label>
-          <label>Turma<select name="schoolClassId" required defaultValue=""><option value="" disabled>Selecione uma turma</option>{classes.filter((item) => item.isActive).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.disciplineName}</option>)}</select></label>
+          <label>Aluno<select name="studentId" required defaultValue="" data-initial-focus><option value="" disabled>Selecione um aluno</option>{activeStudents.map((item) => <option key={item.id} value={item.id}>{item.enrollmentNumber} · {item.fullName}</option>)}</select></label>
+          <label>Turma<select name="schoolClassId" required defaultValue=""><option value="" disabled>Selecione uma turma</option>{activeClasses.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.disciplineName}</option>)}</select></label>
         </>
       )}
       {page === "grades" && (
@@ -67,8 +69,8 @@ export default function AcademicEditor({
           <label>Nota (0 a 10)<input name="value" type="number" required min={0} max={10} step="0.1" defaultValue={editingGrade ? (record as Grade).value : ""} /></label>
         </>
       )}
-      {page === "enrollments" && students.length === 0 && <p className="form-hint">Cadastre ao menos um aluno ativo antes de criar a matrícula.</p>}
-      {page === "enrollments" && classes.length === 0 && <p className="form-hint">Cadastre ao menos uma turma ativa antes de criar a matrícula.</p>}
+      {page === "enrollments" && activeStudents.length === 0 && <p className="form-hint">Nenhum aluno ativo está disponível. Cadastre ou reative um aluno antes de criar a matrícula.</p>}
+      {page === "enrollments" && activeClasses.length === 0 && <p className="form-hint">Nenhuma turma ativa está disponível. Cadastre ou reative uma turma antes de criar a matrícula.</p>}
       {page === "grades" && enrollments.length === 0 && <p className="form-hint">Não há matrículas para receber notas.</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions">
