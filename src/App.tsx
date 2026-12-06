@@ -1052,7 +1052,7 @@ export default function App() {
             <div className="dialog-note">
               <Building2 size={18} />
               <div>
-                <strong>Campus Central</strong>
+                <strong>AxynTara Gestão Acadêmica</strong>
                 <p>Acesso ativo com as permissões do seu perfil.</p>
               </div>
             </div>
