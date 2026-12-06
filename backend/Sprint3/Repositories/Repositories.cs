@@ -237,6 +237,8 @@ public sealed class GradeRepository(ApplicationDbContext context) : EfRepository
 public interface IUserAccountRepository
 {
     Task<UserAccount?> GetByEmailAsync(string email, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UserAccount>> GetProfessorAccountsAsync(CancellationToken cancellationToken = default);
+    Task<UserAccount?> GetProfessorAccountByIdAsync(int accountId, CancellationToken cancellationToken = default);
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default);
     Task<bool> ProfessorHasAccountAsync(int professorId, CancellationToken cancellationToken = default);
     Task AddAsync(UserAccount account, CancellationToken cancellationToken = default);
@@ -247,6 +249,19 @@ public sealed class UserAccountRepository(ApplicationDbContext context) : IUserA
 {
     public Task<UserAccount?> GetByEmailAsync(string email, CancellationToken cancellationToken = default) =>
         context.UserAccounts.FirstOrDefaultAsync(account => account.Email == email, cancellationToken);
+
+    public async Task<IReadOnlyList<UserAccount>> GetProfessorAccountsAsync(CancellationToken cancellationToken = default) =>
+        await context.UserAccounts
+            .AsNoTracking()
+            .Include(account => account.Professor)
+            .Where(account => account.ProfessorId.HasValue)
+            .OrderBy(account => account.Professor!.FullName)
+            .ToListAsync(cancellationToken);
+
+    public Task<UserAccount?> GetProfessorAccountByIdAsync(int accountId, CancellationToken cancellationToken = default) =>
+        context.UserAccounts
+            .Include(account => account.Professor)
+            .FirstOrDefaultAsync(account => account.Id == accountId && account.ProfessorId.HasValue, cancellationToken);
 
     public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default) =>
         context.UserAccounts.AnyAsync(account => account.Email == email, cancellationToken);

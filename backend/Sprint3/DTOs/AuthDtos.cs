@@ -24,5 +24,17 @@ public sealed class CreateProfessorAccountRequest
     public int ProfessorId { get; set; }
 }
 
+public sealed class ResetProfessorPasswordRequest
+{
+    [Required, StringLength(128, MinimumLength = 12)]
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+public sealed class SetProfessorAccountStatusRequest
+{
+    public bool IsActive { get; set; }
+}
+
 public sealed record LoginResponse(string AccessToken, DateTime ExpiresAtUtc, string Role);
 public sealed record AccountResponse(int Id, string Email, string Role, int? ProfessorId);
+public sealed record ProfessorAccountResponse(int Id, int ProfessorId, string ProfessorName, string Email, bool IsActive);

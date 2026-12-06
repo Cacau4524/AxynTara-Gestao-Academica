@@ -10,6 +10,9 @@ public interface IAuthService
 {
     Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
     Task<AccountResponse> CreateProfessorAccountAsync(CreateProfessorAccountRequest request, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProfessorAccountResponse>> GetProfessorAccountsAsync(CancellationToken cancellationToken);
+    Task<ProfessorAccountResponse> ResetProfessorPasswordAsync(int accountId, ResetProfessorPasswordRequest request, CancellationToken cancellationToken);
+    Task<ProfessorAccountResponse> SetProfessorAccountStatusAsync(int accountId, SetProfessorAccountStatusRequest request, CancellationToken cancellationToken);
 }
 
 public sealed class AuthService(
@@ -73,4 +76,43 @@ public sealed class AuthService(
         await accounts.SaveChangesAsync(cancellationToken);
         return new AccountResponse(account.Id, account.Email, account.Role, account.ProfessorId);
     }
+
+    public async Task<IReadOnlyList<ProfessorAccountResponse>> GetProfessorAccountsAsync(CancellationToken cancellationToken) =>
+        (await accounts.GetProfessorAccountsAsync(cancellationToken)).Select(MapProfessorAccount).ToArray();
+
+    public async Task<ProfessorAccountResponse> ResetProfessorPasswordAsync(
+        int accountId,
+        ResetProfessorPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var account = await FindProfessorAccountAsync(accountId, cancellationToken);
+        account.PasswordHash = passwordHasher.HashPassword(account, request.NewPassword);
+        await accounts.SaveChangesAsync(cancellationToken);
+        return MapProfessorAccount(account);
+    }
+
+    public async Task<ProfessorAccountResponse> SetProfessorAccountStatusAsync(
+        int accountId,
+        SetProfessorAccountStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var account = await FindProfessorAccountAsync(accountId, cancellationToken);
+        if (request.IsActive && account.Professor is { IsActive: false })
+            throw DomainException.Conflict("Não é possível liberar o acesso de um professor inativo.");
+
+        account.IsActive = request.IsActive;
+        await accounts.SaveChangesAsync(cancellationToken);
+        return MapProfessorAccount(account);
+    }
+
+    private async Task<UserAccount> FindProfessorAccountAsync(int accountId, CancellationToken cancellationToken) =>
+        await accounts.GetProfessorAccountByIdAsync(accountId, cancellationToken)
+        ?? throw DomainException.NotFound($"Conta docente {accountId} não encontrada.");
+
+    private static ProfessorAccountResponse MapProfessorAccount(UserAccount account) => new(
+        account.Id,
+        account.ProfessorId ?? 0,
+        account.Professor?.FullName ?? string.Empty,
+        account.Email,
+        account.IsActive);
 }

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -68,6 +69,34 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.FromSeconds(30),
             NameClaimType = System.Security.Claims.ClaimTypes.NameIdentifier,
             RoleClaimType = System.Security.Claims.ClaimTypes.Role
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var accountIdValue = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (!int.TryParse(accountIdValue, out var accountId))
+                {
+                    context.Fail("O token não contém uma conta válida.");
+                    return;
+                }
+
+                var database = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var account = await database.UserAccounts
+                    .AsNoTracking()
+                    .Where(item => item.Id == accountId)
+                    .Select(item => new
+                    {
+                        item.IsActive,
+                        item.Role,
+                        ProfessorIsActive = item.ProfessorId.HasValue && item.Professor != null && item.Professor.IsActive
+                    })
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                if (account is null || !account.IsActive ||
+                    account.Role == UserRoles.Professor && !account.ProfessorIsActive)
+                    context.Fail("A conta não está mais ativa.");
+            }
         };
     });
 builder.Services.AddAuthorization();
