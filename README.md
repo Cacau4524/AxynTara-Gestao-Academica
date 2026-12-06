@@ -10,7 +10,7 @@ Em uma rotina acadêmica, dados importantes costumam ficar espalhados por planil
 
 O sistema tem dois perfis de acesso:
 
-- **Administrador:** gerencia alunos, professores, disciplinas, turmas, matrículas e notas. Também cria contas de acesso para professores e pode redefinir a senha, bloquear ou reativar cada conta.
+- **Administrador:** gerencia alunos, professores, disciplinas, turmas, matrículas e notas. Também cria contas de acesso para professores, pode redefinir senhas, bloquear ou reativar contas e consultar o histórico de alterações administrativas.
 - **Professor:** consulta as turmas sob sua responsabilidade, vê os alunos matriculados nelas e registra, atualiza ou remove notas dentro desse mesmo escopo.
 
 As permissões são verificadas pela API em cada operação. A interface também oculta ações que não pertencem ao perfil, mas essa decisão visual não substitui a autorização no servidor. Ao redefinir uma senha ou alterar o estado da conta, a API invalida os tokens anteriores; contas e cadastros de professores inativos não conseguem acessar rotas protegidas.
@@ -63,7 +63,7 @@ O modelo relaciona pessoas, alunos, professores, disciplinas, turmas, matrícula
 
 O login emite um token JWT com prazo de validade. No navegador, a sessão fica restrita à aba ou janela atual e é limpa ao sair, expirar ou quando a API informa que a autenticação deixou de ser válida. A API confere a situação da conta e a versão da sessão em cada solicitação; uma redefinição de senha ou mudança de estado revoga também tokens ainda dentro do prazo. A chave de assinatura precisa ser configurada no ambiente e ter ao menos 32 bytes; não há uma chave secreta padrão no repositório.
 
-O servidor também limita tentativas de login por endereço de origem, aplica cabeçalhos de proteção e valida regras de acesso mesmo quando uma solicitação é feita diretamente à API. CPF não é enviado nos contratos de leitura, e o e-mail do aluno não é exibido nas consultas de professor. Dados acadêmicos são protegidos por escopo: um professor não consegue consultar ou alterar informações de turmas de outro professor.
+O servidor também limita tentativas de login por endereço de origem, aplica cabeçalhos de proteção e valida regras de acesso mesmo quando uma solicitação é feita diretamente à API. O registro de auditoria guarda autor, horário, operação e recurso das alterações autenticadas bem-sucedidas, sem salvar o conteúdo enviado nem senhas. Apenas administradores podem consultá-lo. CPF não é enviado nos contratos de leitura, e o e-mail do aluno não é exibido nas consultas de professor. Dados acadêmicos são protegidos por escopo: um professor não consegue consultar ou alterar informações de turmas de outro professor.
 
 Essas medidas fazem parte da implementação do projeto; uma implantação para uso real ainda precisa de configuração, operação e revisão de segurança próprias para o ambiente de destino. O banco de desenvolvimento do Docker é destinado a uso local e não deve ser usado como banco de produção.
 
@@ -135,6 +135,7 @@ As rotas principais são protegidas por autenticação JWT, exceto o login e os 
 | Recurso | Operações principais |
 | --- | --- |
 | Autenticação | POST /api/auth/login; administração de contas docentes por POST e GET em /api/auth/professor-accounts e PUT em /api/auth/professor-accounts/{id}/password ou /status |
+| Auditoria | Consulta das últimas alterações autenticadas em GET /api/audit, exclusiva para administradores |
 | Alunos | Consulta, cadastro, edição, exclusão e consulta de média em /api/students |
 | Professores | Consulta, cadastro, edição e exclusão em /api/professors |
 | Disciplinas | Consulta, cadastro, edição e exclusão em /api/disciplines |
