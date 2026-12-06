@@ -10,10 +10,10 @@ Em uma rotina acadêmica, dados importantes costumam ficar espalhados por planil
 
 O sistema tem dois perfis de acesso:
 
-- **Administrador:** gerencia alunos, professores, disciplinas, turmas, matrículas e notas. Também pode criar uma conta de acesso para um professor já cadastrado.
+- **Administrador:** gerencia alunos, professores, disciplinas, turmas, matrículas e notas. Também cria contas de acesso para professores e pode redefinir a senha, bloquear ou reativar cada conta.
 - **Professor:** consulta as turmas sob sua responsabilidade, vê os alunos matriculados nelas e registra, atualiza ou remove notas dentro desse mesmo escopo.
 
-As permissões são verificadas pela API em cada operação. A interface também oculta ações que não pertencem ao perfil, mas essa decisão visual não substitui a autorização no servidor.
+As permissões são verificadas pela API em cada operação. A interface também oculta ações que não pertencem ao perfil, mas essa decisão visual não substitui a autorização no servidor. Ao redefinir uma senha ou alterar o estado da conta, a API invalida os tokens anteriores; contas e cadastros de professores inativos não conseguem acessar rotas protegidas.
 
 ## O que é possível fazer
 
@@ -61,7 +61,7 @@ Na rotina de desenvolvimento, o Vite serve a interface e encaminha solicitaçõe
 
 O modelo relaciona pessoas, alunos, professores, disciplinas, turmas, matrículas, notas e contas de usuário. Uma turma pertence a uma disciplina e tem um professor responsável; uma matrícula associa aluno e turma; e cada nota se refere a uma matrícula. Essas relações permitem consultar o histórico sem depender de dados duplicados em cada tela.
 
-O login emite um token JWT com prazo de validade. No navegador, a sessão fica restrita à aba ou janela atual e é limpa ao sair, expirar ou quando a API informa que a autenticação deixou de ser válida. A chave de assinatura precisa ser configurada no ambiente e ter ao menos 32 bytes; não há uma chave secreta padrão no repositório.
+O login emite um token JWT com prazo de validade. No navegador, a sessão fica restrita à aba ou janela atual e é limpa ao sair, expirar ou quando a API informa que a autenticação deixou de ser válida. A API confere a situação da conta e a versão da sessão em cada solicitação; uma redefinição de senha ou mudança de estado revoga também tokens ainda dentro do prazo. A chave de assinatura precisa ser configurada no ambiente e ter ao menos 32 bytes; não há uma chave secreta padrão no repositório.
 
 O servidor também limita tentativas de login por endereço de origem, aplica cabeçalhos de proteção e valida regras de acesso mesmo quando uma solicitação é feita diretamente à API. CPF não é enviado nos contratos de leitura, e o e-mail do aluno não é exibido nas consultas de professor. Dados acadêmicos são protegidos por escopo: um professor não consegue consultar ou alterar informações de turmas de outro professor.
 
@@ -113,7 +113,7 @@ A conta administrativa inicial só é criada quando o e-mail e a senha estão co
     dotnet ef database update --project .\backend\Sprint3\Sprint3.csproj --startup-project .\backend\Sprint3\Sprint3.csproj
     pnpm api:dev
 
-Durante o desenvolvimento, a API fica disponível em http://localhost:5168 e a documentação Swagger em /swagger. As migrations são aplicadas pelo comando acima; a aplicação não as executa automaticamente ao iniciar.
+Durante o desenvolvimento, a API fica disponível em http://localhost:5168 e a documentação Swagger em /swagger. As migrations são aplicadas pelo comando acima; a aplicação não as executa automaticamente ao iniciar. Depois de atualizar uma instalação existente, aplique as migrations pendentes antes de iniciar a API. A primeira versão da migration de sessão exige um novo login para quem já estava autenticado.
 
 ### Iniciar a interface
 
@@ -134,7 +134,7 @@ As rotas principais são protegidas por autenticação JWT, exceto o login e os 
 
 | Recurso | Operações principais |
 | --- | --- |
-| Autenticação | POST em /api/auth/login; criação administrativa de conta de professor em /api/auth/professor-accounts |
+| Autenticação | POST /api/auth/login; administração de contas docentes por POST e GET em /api/auth/professor-accounts e PUT em /api/auth/professor-accounts/{id}/password ou /status |
 | Alunos | Consulta, cadastro, edição, exclusão e consulta de média em /api/students |
 | Professores | Consulta, cadastro, edição e exclusão em /api/professors |
 | Disciplinas | Consulta, cadastro, edição e exclusão em /api/disciplines |

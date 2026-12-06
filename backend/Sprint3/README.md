@@ -35,7 +35,7 @@ dotnet restore .\Sprint3.slnx
 dotnet ef database update --project .\Sprint3\Sprint3.csproj --startup-project .\Sprint3\Sprint3.csproj
 dotnet run --project .\Sprint3\Sprint3.csproj</code></pre>
 
-   A migration inicial também está registrada como SQL em database/migrations/001_initial_academic_schema.sql. O projeto não aplica migrations automaticamente ao iniciar.
+   A migration inicial também está registrada como SQL em database/migrations/001_initial_academic_schema.sql; a atualização de versão de sessão consta em database/migrations/002_controle_versao_sessao.sql. O projeto não aplica migrations automaticamente ao iniciar.
 
 4. Acesse a interface no endereço informado pelo dotnet run. Em desenvolvimento, a documentação interativa fica em /swagger.
 
@@ -48,7 +48,8 @@ O endpoint de login limita cada endereço IP a 10 tentativas por minuto e respon
 - Professores consultam apenas suas turmas, matrículas, alunos matriculados e notas dessas turmas. Podem registrar, atualizar ou excluir notas somente nas próprias turmas.
 - A média consultada por um professor considera apenas as notas das turmas sob sua responsabilidade; administradores consultam a média geral do aluno.
 - CPF não é retornado nos contratos de leitura. O e-mail do aluno também é omitido nas consultas feitas por professores.
-- Um administrador cria o cadastro do professor e, depois, a conta vinculada em POST /api/auth/professor-accounts.
+- Um administrador cria o cadastro do professor e, depois, a conta vinculada em POST /api/auth/professor-accounts. Na tela de professores, também consulta as contas, redefine senhas e bloqueia ou reativa o acesso.
+- A versão da sessão é atualizada quando a senha, o estado da conta ou o estado do cadastro do professor muda. Os tokens anteriores deixam de ser aceitos em chamadas seguintes; depois de aplicar a migration, usuários que já estavam autenticados precisam entrar de novo.
 
 ## Rotas principais
 
@@ -60,7 +61,7 @@ O endpoint de login limita cada endereço IP a 10 tentativas por minuto e respon
 | Turmas | GET/POST /api/classes, GET/PUT/DELETE /api/classes/{id} |
 | Matrículas | GET/POST /api/enrollments, GET/DELETE /api/enrollments/{id} |
 | Notas | GET/POST /api/grades, GET/PUT/DELETE /api/grades/{id} |
-| Autenticação | POST /api/auth/login, POST /api/auth/professor-accounts |
+| Autenticação | POST /api/auth/login; POST/GET /api/auth/professor-accounts; PUT /api/auth/professor-accounts/{id}/password; PUT /api/auth/professor-accounts/{id}/status |
 
 A nota aceita valores de 0 a 10. A média considera as avaliações registradas para o aluno; a nota mínima para aprovação é configurável em Academic:PassingScore (padrão 6,0). Sem notas, a API retorna Sem notas e média nula.
 
