@@ -1,5 +1,6 @@
-using System.Text;
 using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -74,8 +75,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             OnTokenValidated = async context =>
             {
+                if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+                    return;
+
                 var accountIdValue = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                if (!int.TryParse(accountIdValue, out var accountId))
+                var sessionVersionValue = context.Principal?.FindFirst(UserClaims.SessionVersion)?.Value;
+                if (!int.TryParse(accountIdValue, out var accountId)
+                    || !int.TryParse(sessionVersionValue, out var sessionVersion))
                 {
                     context.Fail("O token não contém uma conta válida.");
                     return;
@@ -89,11 +95,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     {
                         item.IsActive,
                         item.Role,
+                        item.SessionVersion,
                         ProfessorIsActive = item.ProfessorId.HasValue && item.Professor != null && item.Professor.IsActive
                     })
                     .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
 
-                if (account is null || !account.IsActive ||
+                if (account is null || !account.IsActive || account.SessionVersion != sessionVersion ||
                     account.Role == UserRoles.Professor && !account.ProfessorIsActive)
                     context.Fail("A conta não está mais ativa.");
             }

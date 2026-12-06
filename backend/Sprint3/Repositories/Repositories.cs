@@ -71,6 +71,7 @@ public interface IProfessorRepository : IRepository<Professor>
 {
     Task<bool> HasIdentityConflictAsync(string email, string cpf, string staffNumber, int? excludingId = null, CancellationToken cancellationToken = default);
     Task<bool> HasClassesOrAccountAsync(int professorId, CancellationToken cancellationToken = default);
+    Task IncrementAccountSessionVersionsAsync(int professorId, CancellationToken cancellationToken = default);
 }
 
 public sealed class ProfessorRepository(ApplicationDbContext context) : EfRepository<Professor>(context), IProfessorRepository
@@ -82,6 +83,15 @@ public sealed class ProfessorRepository(ApplicationDbContext context) : EfReposi
     public async Task<bool> HasClassesOrAccountAsync(int professorId, CancellationToken cancellationToken = default) =>
         await Context.Classes.AnyAsync(schoolClass => schoolClass.ProfessorId == professorId, cancellationToken)
         || await Context.UserAccounts.AnyAsync(account => account.ProfessorId == professorId, cancellationToken);
+
+    public async Task IncrementAccountSessionVersionsAsync(int professorId, CancellationToken cancellationToken = default)
+    {
+        var accounts = await Context.UserAccounts
+            .Where(account => account.ProfessorId == professorId)
+            .ToListAsync(cancellationToken);
+        foreach (var account in accounts)
+            account.SessionVersion++;
+    }
 }
 
 public interface IDisciplineRepository : IRepository<Discipline>

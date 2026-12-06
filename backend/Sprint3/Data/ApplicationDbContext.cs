@@ -110,6 +110,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             entity.Property(account => account.Email).HasMaxLength(254).IsRequired();
             entity.Property(account => account.PasswordHash).HasMaxLength(500).IsRequired();
             entity.Property(account => account.Role).HasMaxLength(32).IsRequired();
+            entity.Property(account => account.SessionVersion).IsRequired();
             entity.HasIndex(account => account.Email).IsUnique();
             entity.HasIndex(account => account.ProfessorId).IsUnique();
             entity.HasOne(account => account.Professor)

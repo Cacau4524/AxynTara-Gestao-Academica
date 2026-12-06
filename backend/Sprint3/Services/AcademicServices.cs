@@ -119,6 +119,7 @@ public sealed class ProfessorService(IProfessorRepository professors) : IProfess
     public async Task<ProfessorResponse> UpdateAsync(int id, SaveProfessorRequest request, CancellationToken cancellationToken)
     {
         var professor = await FindAsync(id, cancellationToken);
+        var statusChanged = professor.IsActive != request.IsActive;
         professor.FullName = ValueNormalization.Text(request.FullName);
         professor.Email = ValueNormalization.Email(request.Email);
         professor.Cpf = ValueNormalization.Cpf(request.Cpf);
@@ -126,6 +127,8 @@ public sealed class ProfessorService(IProfessorRepository professors) : IProfess
         professor.IsActive = request.IsActive;
 
         await EnsureNoConflictAsync(professor, id, cancellationToken);
+        if (statusChanged)
+            await professors.IncrementAccountSessionVersionsAsync(id, cancellationToken);
         await professors.SaveChangesAsync(cancellationToken);
         return Map(professor);
     }

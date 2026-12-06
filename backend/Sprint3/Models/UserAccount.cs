@@ -9,5 +9,6 @@ public sealed class UserAccount
     public int? ProfessorId { get; set; }
     public Professor? Professor { get; set; }
     public bool IsActive { get; set; } = true;
+    public int SessionVersion { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

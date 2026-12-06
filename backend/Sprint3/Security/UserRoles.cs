@@ -9,4 +9,5 @@ public static class UserRoles
 public static class UserClaims
 {
     public const string ProfessorId = "professorId";
+    public const string SessionVersion = "sessionVersion";
 }

@@ -32,7 +32,8 @@ public sealed class ResetProfessorPasswordRequest
 
 public sealed class SetProfessorAccountStatusRequest
 {
-    public bool IsActive { get; set; }
+    [Required]
+    public bool? IsActive { get; set; }
 }
 
 public sealed record LoginResponse(string AccessToken, DateTime ExpiresAtUtc, string Role);

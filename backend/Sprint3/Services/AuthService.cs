@@ -87,6 +87,7 @@ public sealed class AuthService(
     {
         var account = await FindProfessorAccountAsync(accountId, cancellationToken);
         account.PasswordHash = passwordHasher.HashPassword(account, request.NewPassword);
+        account.SessionVersion++;
         await accounts.SaveChangesAsync(cancellationToken);
         return MapProfessorAccount(account);
     }
@@ -97,10 +98,16 @@ public sealed class AuthService(
         CancellationToken cancellationToken)
     {
         var account = await FindProfessorAccountAsync(accountId, cancellationToken);
-        if (request.IsActive && account.Professor is { IsActive: false })
+        var isActive = request.IsActive
+            ?? throw new DomainException(StatusCodes.Status400BadRequest, "Informe se a conta deve ficar ativa.");
+        if (isActive && account.Professor is { IsActive: false })
             throw DomainException.Conflict("Não é possível liberar o acesso de um professor inativo.");
 
-        account.IsActive = request.IsActive;
+        if (account.IsActive != isActive)
+        {
+            account.IsActive = isActive;
+            account.SessionVersion++;
+        }
         await accounts.SaveChangesAsync(cancellationToken);
         return MapProfessorAccount(account);
     }
