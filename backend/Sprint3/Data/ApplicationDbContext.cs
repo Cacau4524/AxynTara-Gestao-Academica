@@ -13,6 +13,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<Grade> Grades => Set<Grade>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
+    public DbSet<AuditRecord> AuditRecords => Set<AuditRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -117,6 +118,18 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 .WithMany()
                 .HasForeignKey(account => account.ProfessorId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<AuditRecord>(entity =>
+        {
+            entity.ToTable("audit_records");
+            entity.Property(entry => entry.ActorRole).HasMaxLength(32).IsRequired();
+            entity.Property(entry => entry.Action).HasMaxLength(10).IsRequired();
+            entity.Property(entry => entry.Resource).HasMaxLength(180).IsRequired();
+            entity.Property(entry => entry.TraceId).HasMaxLength(64).IsRequired();
+            entity.Property(entry => entry.OccurredAtUtc).IsRequired();
+            entity.HasIndex(entry => entry.OccurredAtUtc);
+            entity.HasIndex(entry => entry.ActorAccountId);
         });
     }
 }
